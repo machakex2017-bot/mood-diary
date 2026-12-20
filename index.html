@@ -1,0 +1,2070 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Настроение">
+<meta name="theme-color" content="#0f172a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23f5e6d3'/%3E%3Ccircle cx='24' cy='28' r='3' fill='%234a9eff'/%3E%3Ccircle cx='40' cy='28' r='3' fill='%234a9eff'/%3E%3Cpath d='M26 40 Q32 44 38 40' stroke='%232d1512' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>Дневник настроения</title>
+<style>
+:root, [data-theme="dark"] {
+  --accent: #a78bfa; --accent-soft: rgba(167,139,250,0.15); --accent-border: rgba(167,139,250,0.4);
+  --bg: #0f172a; --card: #1e293b; --card-2: #0f172a;
+  --text: #e2e8f0; --text-dim: #94a3b8; --border: #334155;
+  --font: system-ui, -apple-system, sans-serif;
+  --fs: 14px;
+  --mood-0: #ef4444; --mood-1: #f97316; --mood-2: #eab308; --mood-3: #22c55e; --mood-4: #10b981;
+  --mood-0-soft: rgba(239,68,68,0.25); --mood-1-soft: rgba(249,115,22,0.25);
+  --mood-2-soft: rgba(234,179,8,0.25); --mood-3-soft: rgba(34,197,94,0.25); --mood-4-soft: rgba(16,185,129,0.25);
+}
+[data-theme="light"] {
+  --bg: #f8fafc; --card: #ffffff; --card-2: #f1f5f9;
+  --text: #0f172a; --text-dim: #64748b; --border: #e2e8f0;
+  --mood-0-soft: rgba(239,68,68,0.15); --mood-1-soft: rgba(249,115,22,0.15);
+  --mood-2-soft: rgba(234,179,8,0.18); --mood-3-soft: rgba(34,197,94,0.15); --mood-4-soft: rgba(16,185,129,0.15);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font); font-size: var(--fs);
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; padding-bottom: calc(170px + env(safe-area-inset-bottom));
+  transition: background .3s, color .3s; -webkit-font-smoothing: antialiased;
+}
+body.large-font { --fs: 17px; }
+body::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.04;
+}
+body[data-season="winter"]::before { background-image: radial-gradient(circle, white 1px, transparent 1px); background-size: 40px 40px; }
+body[data-season="autumn"]::before { background-image: radial-gradient(circle, #f97316 2px, transparent 2px); background-size: 60px 60px; }
+body[data-season="spring"]::before { background-image: radial-gradient(circle, #f472b6 2px, transparent 2px); background-size: 50px 50px; }
+header {
+  position: sticky; top: 0; z-index: 50; background: var(--bg);
+  padding: 10px 16px 8px; display: flex; justify-content: space-between; align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.5px;
+  background: linear-gradient(90deg, var(--accent), #ec4899);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.h-actions { display: flex; gap: 6px; }
+.icon-btn {
+  width: 38px; height: 38px; border-radius: 11px;
+  border: 1px solid var(--border); background: var(--card); color: var(--text);
+  cursor: pointer; display: grid; place-items: center; font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+}
+.icon-btn:active { transform: scale(0.9); }
+main { max-width: 640px; margin: 0 auto; padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 1; }
+.panel { display: none; flex-direction: column; gap: 10px; }
+.panel.active { display: flex; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+.card-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+.card-hint { font-size: 11px; color: var(--text-dim); margin-top: 6px; line-height: 1.4; }
+.btn-row { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.btn-sm {
+  flex: 1; min-width: 100px; padding: 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+  font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.btn-sm:active { transform: scale(0.97); }
+.btn-sm.primary { background: var(--accent); border-color: var(--accent); color: #0f172a; }
+.big-btn {
+  width: 100%; padding: 12px; border-radius: 12px;
+  border: none; background: var(--accent); color: #0f172a;
+  font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.today-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+.today-title { font-size: 13px; color: var(--text-dim); margin-bottom: 10px; text-align: center; font-weight: 600; }
+.mood-picker { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.mood-btn {
+  background: var(--card-2); border: 2px solid var(--border); border-radius: 12px;
+  padding: 10px 4px; cursor: pointer; font-family: inherit;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  transition: all .15s; -webkit-tap-highlight-color: transparent;
+}
+.mood-btn:active { transform: scale(0.92); }
+.mood-btn .me { font-size: 26px; line-height: 1; }
+.mood-btn .ml { font-size: 9px; color: var(--text-dim); font-weight: 600; }
+.mood-btn.active { border-color: var(--mood-color); background: var(--mood-soft); transform: scale(1.05); }
+.mood-btn.active .ml { color: var(--mood-color); }
+.today-note { margin-top: 8px; padding: 8px 10px; background: var(--card-2); border-radius: 10px; font-size: 12px; color: var(--text-dim); font-style: italic; text-align: center; }
+.today-photo-row { margin-top: 8px; display: flex; gap: 4px; overflow-x: auto; }
+.today-photo-row img { height: 80px; border-radius: 8px; flex-shrink: 0; }
+.today-tags { margin-top: 8px; display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.tag-chip {
+  padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 600;
+  background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border);
+  cursor: pointer;
+}
+.tag-chip.inactive { background: var(--card-2); color: var(--text-dim); border-color: var(--border); }
+.memory-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 10px 12px; display: flex; align-items: center; gap: 10px; cursor: pointer;
+}
+.memory-card:active { transform: scale(0.98); }
+.memory-emoji { font-size: 28px; }
+.memory-text { flex: 1; font-size: 12px; color: var(--text-dim); }
+.memory-text b { color: var(--text); font-weight: 600; }
+.retro-card {
+  background: linear-gradient(135deg, var(--accent-soft), rgba(236,72,153,0.15));
+  border: 1px solid var(--accent-border); border-radius: 14px; padding: 12px;
+}
+.retro-card h3 { font-size: 13px; margin-bottom: 6px; color: var(--accent); }
+.retro-card p { font-size: 12px; color: var(--text); line-height: 1.5; }
+.month-nav {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 6px;
+}
+.month-nav button {
+  border: none; background: var(--card-2); color: var(--text);
+  height: 36px; border-radius: 8px; cursor: pointer; font-family: inherit;
+  font-size: 14px; font-weight: 600;
+}
+.month-nav .nav-arrow { width: 36px; font-size: 18px; }
+.month-nav .month-label { flex: 1; font-size: 15px; font-weight: 700; }
+.view-toggle {
+  display: flex; gap: 4px; background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 4px;
+}
+.view-toggle button {
+  flex: 1; padding: 8px; border: none; background: transparent;
+  color: var(--text-dim); border-radius: 8px; font-family: inherit;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.view-toggle button.active { background: var(--accent-soft); color: var(--accent); }
+.calendar { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px; touch-action: pan-y; }
+.weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 6px; }
+.weekdays div { text-align: center; font-size: 10px; color: var(--text-dim); padding: 3px 0; text-transform: uppercase; font-weight: 600; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.day {
+  aspect-ratio: 1; min-height: 40px; border-radius: 10px; display: grid; place-items: center;
+  cursor: pointer; position: relative; border: 1.5px solid transparent;
+  transition: transform .1s; -webkit-tap-highlight-color: transparent;
+  font-size: 13px; font-weight: 600; color: var(--text-dim);
+}
+.day:active { transform: scale(0.92); }
+.day.empty { pointer-events: none; }
+.day.future { opacity: 0.3; pointer-events: none; }
+.day.today { box-shadow: 0 0 0 2px var(--accent) inset; }
+.day.has-mood { font-size: 22px; }
+.day.has-mood.mood-0 { background: var(--mood-0-soft); border-color: var(--mood-0); }
+.day.has-mood.mood-1 { background: var(--mood-1-soft); border-color: var(--mood-1); }
+.day.has-mood.mood-2 { background: var(--mood-2-soft); border-color: var(--mood-2); }
+.day.has-mood.mood-3 { background: var(--mood-3-soft); border-color: var(--mood-3); }
+.day.has-mood.mood-4 { background: var(--mood-4-soft); border-color: var(--mood-4); }
+.day .note-dot { position: absolute; bottom: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.day .photo-dot { position: absolute; bottom: 3px; left: 3px; font-size: 8px; line-height: 1; }
+.day .freeze-dot { position: absolute; top: 3px; left: 3px; font-size: 9px; line-height: 1; }
+.day .capsule-dot { position: absolute; top: 3px; right: 3px; font-size: 9px; line-height: 1; }
+.week-view {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+}
+.wv-day {
+  background: var(--card-2); border: 1.5px solid var(--border);
+  border-radius: 12px; padding: 6px 2px; text-align: center;
+  cursor: pointer; min-height: 80px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  -webkit-tap-highlight-color: transparent;
+}
+.wv-day.today { border-color: var(--accent); }
+.wv-day.has-mood { border-color: var(--mood-color, var(--accent)); background: var(--mood-soft, var(--card-2)); }
+.wv-day .wd-name { font-size: 9px; color: var(--text-dim); text-transform: uppercase; font-weight: 600; }
+.wv-day .wd-num { font-size: 11px; font-weight: 700; color: var(--text-dim); }
+.wv-day .wd-emoji { font-size: 26px; line-height: 1; margin-top: 4px; }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; text-align: center; }
+.stat-card .label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .5px; }
+.stat-card .value { font-size: 22px; font-weight: 800; margin-top: 4px; }
+.stat-card .sub { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+.dist-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.dist-emoji { font-size: 18px; width: 26px; text-align: center; }
+.dist-bar-wrap { flex: 1; height: 20px; background: var(--card-2); border-radius: 6px; overflow: hidden; }
+.dist-bar { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 8px; color: white; font-size: 11px; font-weight: 700; }
+.dist-count { font-size: 12px; font-weight: 600; color: var(--text-dim); width: 40px; text-align: right; }
+.mood-chart { display: flex; align-items: flex-end; gap: 3px; height: 120px; padding-top: 8px; }
+.mc-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; gap: 2px; }
+.mc-bar-wrap { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+.mc-bar { width: 100%; border-radius: 4px 4px 0 0; min-height: 2px; }
+.mc-label { font-size: 8px; color: var(--text-dim); height: 10px; line-height: 1; }
+.words-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.word-chip { padding: 4px 10px; border-radius: 12px; background: var(--card-2); border: 1px solid var(--border); font-size: 12px; font-weight: 600; cursor: pointer; }
+.word-chip .wc-count { font-size: 10px; color: var(--text-dim); margin-left: 3px; }
+.heatmap { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
+.heatmap-inner { display: inline-flex; gap: 2px; }
+.hm-week { display: flex; flex-direction: column; gap: 2px; }
+.hm-cell { width: 12px; height: 12px; border-radius: 2px; background: var(--card-2); cursor: pointer; }
+.hm-cell.mood-0 { background: var(--mood-0); } .hm-cell.mood-1 { background: var(--mood-1); }
+.hm-cell.mood-2 { background: var(--mood-2); } .hm-cell.mood-3 { background: var(--mood-3); }
+.hm-cell.mood-4 { background: var(--mood-4); }
+.hm-cell.future { opacity: 0.3; }
+.ach-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ach-item { display: flex; align-items: center; gap: 6px; padding: 8px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--border); opacity: 0.4; transition: opacity .3s; }
+.ach-item.done { opacity: 1; border-color: var(--accent); }
+.ach-icon { font-size: 18px; flex-shrink: 0; }
+.ach-title { font-size: 11px; font-weight: 600; line-height: 1.2; }
+.quest-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--border); margin-bottom: 6px; }
+.quest-item.done { border-color: var(--accent); background: var(--accent-soft); }
+.quest-item .qi-icon { font-size: 18px; }
+.quest-item .qi-title { flex: 1; font-size: 12px; font-weight: 600; }
+.quest-item .qi-progress { font-size: 11px; color: var(--text-dim); font-weight: 600; }
+.quest-item.done .qi-progress { color: var(--accent); }
+.level-bar { background: var(--card-2); border-radius: 8px; height: 14px; overflow: hidden; margin-bottom: 6px; }
+.level-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #ec4899); border-radius: 8px; }
+.level-info { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+.level-info .lvl { font-weight: 700; color: var(--accent); font-size: 14px; }
+.themes { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.theme-dot { width: 28px; height: 28px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; padding: 0; transition: transform .15s; -webkit-tap-highlight-color: transparent; }
+.theme-dot.active { border-color: var(--text); transform: scale(1.15); }
+.animal-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+.animal-btn { padding: 10px 4px; border-radius: 10px; border: 2px solid var(--border); background: var(--card-2); cursor: pointer; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 3px; -webkit-tap-highlight-color: transparent; }
+.animal-btn .ae { font-size: 24px; }
+.animal-btn .al { font-size: 10px; color: var(--text-dim); font-weight: 600; }
+.animal-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+.animal-btn.active .al { color: var(--accent); }
+.acc-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.acc-btn { padding: 8px 4px; border-radius: 10px; border: 2px solid var(--border); background: var(--card-2); cursor: pointer; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 22px; -webkit-tap-highlight-color: transparent; }
+.acc-btn .ac-l { font-size: 10px; color: var(--text-dim); font-weight: 600; }
+.acc-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+.acc-btn.active .ac-l { color: var(--accent); }
+.panel label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--text-dim); margin-bottom: 8px; }
+.panel input, .panel select, .panel textarea {
+  padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--card-2); color: var(--text); font-size: 14px;
+  outline: none; font-family: inherit; width: 100%;
+}
+.panel input:focus, .panel select:focus, .panel textarea:focus { border-color: var(--accent); }
+.panel textarea { font-family: ui-monospace, monospace; font-size: 12px; resize: vertical; min-height: 80px; }
+.checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; padding: 4px 0; }
+.checkbox-row input { width: auto; margin: 0; }
+.tabs { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--card); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); z-index: 40; }
+.tab { flex: 1; border: none; background: transparent; color: var(--text-dim); padding: 6px 2px; font-family: inherit; font-size: 9px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; -webkit-tap-highlight-color: transparent; }
+.tab .ico { font-size: 17px; }
+.tab.active { color: var(--accent); }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 1000; backdrop-filter: blur(4px); }
+.modal-bg.open { display: flex; }
+.modal { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.modal-title { font-size: 16px; font-weight: 800; }
+.modal-hint { font-size: 11px; color: var(--text-dim); line-height: 1.4; }
+.modal-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 3px; display: flex; justify-content: space-between; align-items: center; }
+.modal-section { display: flex; flex-direction: column; gap: 4px; }
+.modal textarea, .modal input, .modal select { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 14px; outline: none; font-family: inherit; }
+.modal textarea { resize: vertical; min-height: 70px; }
+.modal input:focus, .modal textarea:focus { border-color: var(--accent); }
+.modal-moods { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.modal-moods button { padding: 10px 4px; border-radius: 12px; border: 2px solid var(--border); background: var(--card-2); cursor: pointer; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 3px; -webkit-tap-highlight-color: transparent; }
+.modal-moods button .me { font-size: 24px; line-height: 1; }
+.modal-moods button .ml { font-size: 9px; color: var(--text-dim); font-weight: 600; }
+.modal-moods button.active { border-color: var(--mood-color); background: var(--mood-soft); }
+.emoji-picker { display: flex; gap: 6px; flex-wrap: wrap; }
+.emoji-picker button { width: 40px; height: 40px; border-radius: 10px; border: 2px solid var(--border); background: var(--card-2); cursor: pointer; font-size: 22px; padding: 0; -webkit-tap-highlight-color: transparent; display: grid; place-items: center; }
+.emoji-picker button.active { border-color: var(--accent); background: var(--accent-soft); transform: scale(1.1); }
+.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.photo-item { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; }
+.photo-item img { width: 100%; height: 100%; object-fit: cover; }
+.photo-remove { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: none; background: rgba(0,0,0,0.7); color: white; font-size: 14px; cursor: pointer; display: grid; place-items: center; }
+.photo-upload { display: block; width: 100%; border: 2px dashed var(--border); border-radius: 12px; padding: 12px; text-align: center; cursor: pointer; font-size: 13px; color: var(--text-dim); font-family: inherit; background: var(--card-2); margin: 0; }
+.scale-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.scale-row label { flex-shrink: 0; width: 70px; font-size: 11px; color: var(--text-dim); margin: 0; }
+.scale-row input[type="range"] { flex: 1; padding: 0; }
+.scale-val { width: 24px; text-align: center; font-size: 13px; font-weight: 700; color: var(--accent); }
+.weather-picker { display: flex; gap: 6px; flex-wrap: wrap; }
+.weather-btn { padding: 8px 12px; border-radius: 10px; border: 2px solid var(--border); background: var(--card-2); cursor: pointer; font-size: 20px; -webkit-tap-highlight-color: transparent; width: 44px; height: 44px; display: grid; place-items: center; }
+.weather-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+.modal-actions { display: flex; gap: 8px; margin-top: 4px; }
+.modal-actions button { flex: 1; padding: 11px; border-radius: 12px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.modal-actions .btn-save { background: var(--accent); border-color: var(--accent); color: #0f172a; }
+.modal-actions .btn-del { background: transparent; color: var(--mood-0); border-color: var(--mood-0); }
+.timeline-item { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; cursor: pointer; }
+.timeline-item:active { transform: scale(0.98); }
+.timeline-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.timeline-emoji { font-size: 26px; }
+.timeline-date { flex: 1; font-size: 12px; color: var(--text-dim); font-weight: 600; }
+.timeline-mood { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 8px; }
+.timeline-note { font-size: 13px; color: var(--text); line-height: 1.4; margin-bottom: 6px; }
+.timeline-photos { display: flex; gap: 4px; overflow-x: auto; margin-bottom: 6px; }
+.timeline-photos img { height: 60px; border-radius: 8px; flex-shrink: 0; }
+.timeline-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.search-bar { display: flex; gap: 6px; }
+.search-bar input { flex: 1; }
+.filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.filter-chip { padding: 4px 10px; border-radius: 12px; background: var(--card-2); border: 1px solid var(--border); font-size: 11px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.filter-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.cbt-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+.cbt-card .cbt-head { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 11px; color: var(--text-dim); }
+.cbt-field { margin-bottom: 6px; font-size: 12px; }
+.cbt-field b { color: var(--accent); font-size: 10px; text-transform: uppercase; letter-spacing: .5px; }
+.crisis-btn { width: 100%; padding: 20px; border-radius: 16px; border: 2px solid var(--mood-0); background: rgba(239,68,68,0.1); color: var(--mood-0); font-family: inherit; font-size: 18px; font-weight: 800; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.crisis-btn:active { transform: scale(0.97); }
+.breath-circle {
+  width: 180px; height: 180px; border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-soft), var(--accent));
+  margin: 20px auto; display: grid; place-items: center;
+  color: white; font-weight: 800; font-size: 16px;
+  animation: breathe 19s ease-in-out infinite;
+}
+@keyframes breathe {
+  0% { transform: scale(0.6); }
+  21% { transform: scale(1); }
+  26% { transform: scale(1); }
+  47% { transform: scale(0.6); }
+  100% { transform: scale(0.6); }
+}
+.capsule-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+.capsule-card.locked { background: linear-gradient(135deg, var(--accent-soft), rgba(236,72,153,0.15)); border-color: var(--accent-border); }
+.capsule-card.opened { background: var(--card); border-color: var(--border); }
+.profile-row { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--border); cursor: pointer; margin-bottom: 6px; }
+.profile-row.active { border-color: var(--accent); background: var(--accent-soft); }
+.pr-name { flex: 1; font-weight: 600; }
+.pr-btn { background: transparent; border: none; cursor: pointer; font-size: 15px; padding: 4px; }
+.pet-status { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-dim); margin-top: 6px; padding: 4px 8px; background: var(--card-2); border-radius: 8px; }
+.pet-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.pet-fill { height: 100%; border-radius: 3px; transition: width .3s; }
+.pet-actions { display: flex; gap: 6px; margin-top: 8px; }
+.pet-actions button { flex: 1; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pet-actions button:active { transform: scale(0.95); }
+.cat { position: fixed; bottom: calc(70px + env(safe-area-inset-bottom)); right: 10px; width: 90px; height: 90px; z-index: 45; cursor: pointer; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.4)); -webkit-tap-highlight-color: transparent; user-select: none; }
+.cat-inner { position: relative; width: 100%; height: 100%; }
+.cat-svg { width: 100%; height: 100%; display: block; }
+.cat .accessory { position: absolute; font-size: 20px; pointer-events: none; line-height: 1; }
+.cat .accessory.hat { top: -6px; left: 50%; transform: translateX(-50%); font-size: 24px; }
+.cat .accessory.crown { top: -8px; left: 50%; transform: translateX(-50%); font-size: 26px; }
+.cat .accessory.bow { top: 8px; right: 15%; font-size: 16px; }
+.cat .accessory.glasses { top: 38%; left: 50%; transform: translateX(-50%); font-size: 18px; }
+.cat .accessory.scarf { top: 62%; left: 50%; transform: translateX(-50%); font-size: 20px; }
+.cat .accessory.boots { bottom: 0; left: 50%; transform: translateX(-50%); font-size: 16px; }
+.cat .body-group { animation: catBreathe 3.8s ease-in-out infinite; transform-origin: 80px 160px; }
+@keyframes catBreathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.02); } }
+.cat .tail { animation: tailWag 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 0% 100%; }
+@keyframes tailWag { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-8deg); } }
+.cat .ear-l { transform-box: fill-box; transform-origin: 50% 100%; animation: earTwitch 6s ease-in-out infinite; }
+.cat .ear-r { transform-box: fill-box; transform-origin: 50% 100%; animation: earTwitch 6s ease-in-out infinite 1.2s; }
+@keyframes earTwitch { 0%, 88%, 100% { transform: rotate(0deg); } 92%, 96% { transform: rotate(-7deg); } }
+.cat.happy .tail { animation-duration: 0.6s; }
+.cat.happy .body-group { animation-duration: 1.2s; }
+.cat.sad .tail { animation-duration: 5s; }
+.cat.sad .body-group { animation-duration: 6s; }
+.cat.evolved { filter: drop-shadow(0 0 12px var(--accent)) drop-shadow(0 4px 10px rgba(0,0,0,0.4)); }
+.speech { position: fixed; right: 100px; bottom: calc(120px + env(safe-area-inset-bottom)); background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 16px; font-size: 13px; font-weight: 600; z-index: 46; max-width: 180px; text-align: center; box-shadow: 0 3px 12px rgba(0,0,0,0.3); animation: speechPop 2.4s ease-out forwards; line-height: 1.3; }
+@keyframes speechPop { 0% { opacity: 0; transform: translateY(8px) scale(0.9); } 10% { opacity: 1; transform: translateY(0) scale(1); } 90% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-8px) scale(0.95); } }
+.weather-bg-sun::after, .weather-bg-rain::after, .weather-bg-snow::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.15; }
+.weather-bg-sun::after { background: radial-gradient(circle at 80% 20%, #fbbf24, transparent 40%); }
+.weather-bg-rain::after { background-image: linear-gradient(to bottom, transparent 50%, #38bdf8 50%); background-size: 4px 20px; }
+.weather-bg-snow::after { background-image: radial-gradient(circle, white 2px, transparent 2px); background-size: 30px 30px; }
+@media print {
+  body { padding: 0; background: white; color: black; }
+  header, .tabs, .cat, .modal-bg, .speech, .icon-btn { display: none !important; }
+  .panel { display: block !important; }
+  .card { page-break-inside: avoid; border: 1px solid #ccc; }
+}
+</style>
+</head><body>
+<header>
+  <h1>Дневник настроения</h1>
+  <div class="h-actions">
+    <button class="icon-btn" id="crisisBtn" title="Мне плохо">🆘</button>
+    <button class="icon-btn" id="profileBtn" title="Профили">👤</button>
+    <button class="icon-btn" id="themeToggle">☀️</button>
+  </div>
+</header>
+
+<main>
+  <!-- CALENDAR -->
+  <section class="panel active" id="panel-calendar">
+    <div class="today-card">
+      <div class="today-title" id="todayTitle">Сегодня</div>
+      <div class="mood-picker" id="todayMoods"></div>
+      <div class="today-note" id="todayNote" style="display:none"></div>
+      <div class="today-photo-row" id="todayPhotoRow" style="display:none"></div>
+      <div class="today-tags" id="todayTags"></div>
+      <div class="pet-status" id="petStatus" style="display:none">
+        <span id="petMoodLabel">😺</span>
+        <div class="pet-bar"><div class="pet-fill" id="petMoodFill" style="background:var(--mood-3)"></div></div>
+        <span id="petSatLabel">🍖</span>
+        <div class="pet-bar"><div class="pet-fill" id="petSatFill" style="background:var(--accent)"></div></div>
+      </div>
+      <div class="pet-actions" id="petActions" style="display:none">
+        <button id="petBtn">🤚 Погладить</button>
+        <button id="playBtn">🎾 Поиграть</button>
+        <button id="feedBtn">🍖 Покормить</button>
+        <button id="sleepBtn">😴 Спать</button>
+      </div>
+    </div>
+    <div class="retro-card" id="retroCard" style="display:none"></div>
+    <div class="memory-card" id="memoryCard" style="display:none">
+      <div class="memory-emoji" id="memoryEmoji">😊</div>
+      <div class="memory-text" id="memoryText"></div>
+    </div>
+    <div class="view-toggle">
+      <button data-view="month" class="active">Месяц</button>
+      <button data-view="week">Неделя</button>
+    </div>
+    <div class="month-nav">
+      <button class="nav-arrow" id="prevMonth">‹</button>
+      <button class="month-label" id="monthLabel"></button>
+      <button class="nav-arrow" id="nextMonth">›</button>
+    </div>
+    <div class="calendar" id="calendarEl">
+      <div class="weekdays" id="weekdaysRow">
+        <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div>
+        <div>Пт</div><div>Сб</div><div>Вс</div>
+      </div>
+      <div class="days" id="days"></div>
+      <div class="week-view" id="weekView" style="display:none"></div>
+    </div>
+  </section>
+
+  <!-- TIMELINE -->
+  <section class="panel" id="panel-timeline">
+    <div class="card">
+      <div class="search-bar">
+        <input type="text" id="tlSearch" placeholder="Поиск по заметкам...">
+        <button class="btn-sm" id="tlClear" style="flex:0; min-width:60px; padding:8px 12px;">✕</button>
+      </div>
+      <div class="filter-row" id="tlMoodFilters"></div>
+      <div class="filter-row" id="tlTagFilters"></div>
+    </div>
+    <div id="timelineList"></div>
+  </section>
+
+  <!-- STATS -->
+  <section class="panel" id="panel-stats">
+    <div class="stats-grid" id="statsSummary"></div>
+    <div class="card">
+      <div class="card-title">Уровень и опыт</div>
+      <div class="level-info">
+        <span class="lvl" id="levelNum">Ур. 1</span>
+        <span id="xpInfo">0 / 100 XP</span>
+      </div>
+      <div class="level-bar"><div class="level-fill" id="levelFill" style="width:0%"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Квесты на неделю</div>
+      <div id="questsList"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Распределение настроений</div>
+      <div id="moodDist"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Настроение за 14 дней</div>
+      <div class="mood-chart" id="moodChart"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Корреляции</div>
+      <div id="corrBody"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Сравнение с прошлым месяцем</div>
+      <div id="comparisonBody"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Настроение по дням недели</div>
+      <div class="mood-chart" id="dowChart"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Настроение по времени суток</div>
+      <div class="mood-chart" id="timeOfDayChart"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">
+        Топ слов <span id="wordPeriodLabel" style="font-size:11px; color:var(--text-dim); font-weight:400;"></span>
+      </div>
+      <div class="filter-row" id="wordPeriodFilter"></div>
+      <div id="topWords" class="words-list" style="margin-top:8px;"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Топ эмодзи</div>
+      <div id="topEmojis" class="words-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Тональность заметок</div>
+      <div id="sentimentBody"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Настроение за год</div>
+      <div class="heatmap"><div class="heatmap-inner" id="heatmap"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Теги — среднее настроение</div>
+      <div id="tagsStats"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Достижения</div>
+      <div class="ach-grid" id="achGrid"></div>
+    </div>
+  </section>
+
+  <!-- TOOLS -->
+  <section class="panel" id="panel-tools">
+    <div class="card">
+      <div class="card-title">🧠 CBT — дневник мыслей</div>
+      <div class="card-hint" style="margin-bottom:8px;">Ситуация → мысль → эмоция → альтернативная мысль. Помогает разобрать тревожные или грустные мысли.</div>
+      <button class="big-btn" id="addCbtBtn">+ Новая запись CBT</button>
+      <div id="cbtList" style="margin-top:10px;"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🙏 Благодарности</div>
+      <div class="card-hint" style="margin-bottom:8px;">3 вещи, за которые ты благодарна сегодня. Добавляются в окно дня.</div>
+      <div id="gratitudeList"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">💌 Капсула времени</div>
+      <div class="card-hint" style="margin-bottom:8px;">Напиши письмо себе и открой через 3/6/12 месяцев.</div>
+      <button class="big-btn" id="addCapsuleBtn">+ Новая капсула</button>
+      <div id="capsuleList" style="margin-top:10px;"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🆘 Кризисный набор</div>
+      <div class="card-hint" style="margin-bottom:8px;">Что делать, если очень плохо.</div>
+      <button class="crisis-btn" id="crisisBtn2">🆘 Мне плохо</button>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="panel" id="panel-settings">
+    <div class="card">
+      <div class="card-title">Животное-компаньон</div>
+      <div class="animal-picker" id="animalPicker"></div>
+      <div class="card-hint">Аксессуары (макс 3)</div>
+      <div class="acc-picker" id="accPicker"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Оформление</div>
+      <div class="themes" id="themeColors"></div>
+      <label>Шрифт
+        <select id="setFont"></select>
+      </label>
+      <label class="checkbox-row"><input type="checkbox" id="setLargeFont"><span>Крупный шрифт</span></label>
+      <label class="checkbox-row"><input type="checkbox" id="setAutoTheme"><span>Авто-тема по времени (день/ночь)</span></label>
+      <label class="checkbox-row"><input type="checkbox" id="setSeasonal"><span>Сезонные декорации</span></label>
+      <label class="checkbox-row"><input type="checkbox" id="setSound"><span>Звук</span></label>
+      <label class="checkbox-row"><input type="checkbox" id="setVibration"><span>Вибрация</span></label>
+      <label class="checkbox-row"><input type="checkbox" id="setTts"><span>Озвучивать фразы (TTS)</span></label>
+    </div>
+    <div class="card">
+      <div class="card-title">Напоминание</div>
+      <label class="checkbox-row"><input type="checkbox" id="setReminder"><span>Показывать баннер при открытии</span></label>
+      <label>Время напоминания<input type="time" id="setReminderTime" value="21:00"></label>
+    </div>
+    <div class="card">
+      <div class="card-title">Теги</div>
+      <div id="tagsEditor" class="words-list" style="margin-bottom:6px;"></div>
+      <div style="display:flex; gap:6px;">
+        <input type="text" id="newTagInput" placeholder="Новый тег" maxlength="20" style="flex:1;">
+        <button class="btn-sm" id="addTagBtn" style="flex:0; min-width:60px;">+</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Контакты для кризисного набора</div>
+      <div id="contactsEditor"></div>
+      <button class="btn-sm" id="addContactBtn" style="margin-top:6px;">+ Добавить контакт</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Заморозки серии</div>
+      <div id="freezeInfo"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">PIN-код</div>
+      <label>4 цифры (пусто — без блокировки)
+        <input type="text" id="setPin" maxlength="4" inputmode="numeric" placeholder="••••">
+      </label>
+    </div>
+    <div class="card">
+      <div class="card-title">Данные</div>
+      <div class="btn-row">
+        <button class="btn-sm" id="btnExportJson">📤 JSON</button>
+        <button class="btn-sm" id="btnExportCsv">📊 CSV</button>
+        <button class="btn-sm" id="btnExportMd">📝 Markdown</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn-sm" id="btnImportJson">📥 Импорт</button>
+        <button class="btn-sm" id="btnPrint">🖨 PDF</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn-sm" id="btnBackup">💾 Бэкап</button>
+        <button class="btn-sm" id="btnRestore">↩ Восстановить</button>
+      </div>
+      <label class="checkbox-row"><input type="checkbox" id="setAutoBackup"><span>Авто-бэкап раз в неделю</span></label>
+      <div class="card-hint" id="backupInfo"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="calendar"><span class="ico">📅</span>Календарь</button>
+  <button class="tab" data-tab="timeline"><span class="ico">📰</span>Лента</button>
+  <button class="tab" data-tab="stats"><span class="ico">📊</span>Статистика</button>
+  <button class="tab" data-tab="tools"><span class="ico">🧠</span>Инструменты</button>
+  <button class="tab" data-tab="settings"><span class="ico">⚙️</span>Настройки</button>
+</nav>
+
+<div class="cat" id="cat">
+  <div class="cat-inner" id="catInner">
+    <svg viewBox="0 0 160 170" class="cat-svg" id="animal-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="accessories"></div>
+  </div>
+</div>
+
+<canvas id="fireworks" style="position:fixed; inset:0; z-index:999; display:none; pointer-events:none;"></canvas>
+
+<!-- DAY MODAL -->
+<div class="modal-bg" id="dayModal">
+  <div class="modal">
+    <div class="modal-title" id="dmTitle">—</div>
+    <div class="modal-hint" id="dmHint"></div>
+    <div class="modal-section">
+      <div class="modal-label">Настроение</div>
+      <div class="modal-moods" id="dmMoods"></div>
+    </div>
+    <div class="modal-section" id="dmEmojiRow" style="display:none">
+      <div class="modal-label">Эмодзи</div>
+      <div class="emoji-picker" id="dmEmojis"></div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-label">Погода</div>
+      <div class="weather-picker" id="dmWeather"></div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-label">Самочувствие</div>
+      <div class="scale-row"><label>⚡ Энергия</label><input type="range" id="dmEnergy" min="1" max="5" value="3"><span class="scale-val" id="dmEnergyVal">3</span></div>
+      <div class="scale-row"><label>😰 Стресс</label><input type="range" id="dmStress" min="1" max="5" value="3"><span class="scale-val" id="dmStressVal">3</span></div>
+      <div class="scale-row"><label>😨 Тревога</label><input type="range" id="dmAnxiety" min="1" max="5" value="3"><span class="scale-val" id="dmAnxietyVal">3</span></div>
+      <div class="scale-row"><label>😴 Сон, ч</label><input type="number" id="dmSleep" min="0" max="24" step="0.5" placeholder="8" style="width:80px; flex:0;"></div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-label">Теги</div>
+      <div id="dmTags" class="words-list" style="gap:6px;"></div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-label">🙏 Благодарности (3 пункта)</div>
+      <input type="text" id="dmGrat1" placeholder="За что благодарна..." maxlength="80" style="margin-bottom:4px;">
+      <input type="text" id="dmGrat2" placeholder="..." maxlength="80" style="margin-bottom:4px;">
+      <input type="text" id="dmGrat3" placeholder="..." maxlength="80">
+    </div>
+    <div class="modal-section">
+      <div class="modal-label">
+        Заметка
+        <span>
+          <button class="btn-sm" id="dmVoiceBtn" style="padding:2px 8px; font-size:11px; min-width:auto;">🎤</button>
+          <button class="btn-sm" id="dmPromptBtn" style="padding:2px 8px; font-size:11px; min-width:auto;">💡</button>
+        </span>
+      </div>
+      <div class="filter-row" style="margin-bottom:4px;">
+        <span class="filter-chip" data-prompt="morning">Утро</span>
+        <span class="filter-chip" data-prompt="evening">Вечер</span>
+        <span class="filter-chip" data-prompt="anxious">Тревожно</span>
+        <span class="filter-chip" data-prompt="happy">Радостно</span>
+      </div>
+      <textarea id="dmNote" placeholder="Что произошло? Что чувствуешь?" maxlength="500"></textarea>
+    </div>
+    <div class="modal-section">
+      <div class="modal-label">Фото</div>
+      <div class="photo-grid" id="dmPhotos"></div>
+      <label class="photo-upload" for="dmPhotoInput" style="margin-top:6px;">📷 Добавить фото<input type="file" id="dmPhotoInput" accept="image/*" multiple style="display:none"></label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-del" id="dmDelete" style="display:none">Удалить</button>
+      <button id="dmCancel">Отмена</button>
+      <button class="btn-save" id="dmSave">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- CBT MODAL -->
+<div class="modal-bg" id="cbtModal">
+  <div class="modal">
+    <div class="modal-title">Новая запись CBT</div>
+    <div class="modal-hint">Разбери мысль, которая тебя беспокоит.</div>
+    <div class="modal-section"><div class="modal-label">Ситуация</div><textarea id="cbtSituation" placeholder="Что произошло?" maxlength="300" style="min-height:60px;"></textarea></div>
+    <div class="modal-section"><div class="modal-label">Мысль</div><textarea id="cbtThought" placeholder="Что я подумала?" maxlength="300" style="min-height:60px;"></textarea></div>
+    <div class="modal-section"><div class="modal-label">Эмоция</div><input type="text" id="cbtEmotion" placeholder="Тревога / грусть / злость..." maxlength="50"></div>
+    <div class="scale-row"><label>Интенсивность</label><input type="range" id="cbtIntensity" min="1" max="10" value="5"><span class="scale-val" id="cbtIntensityVal">5</span></div>
+    <div class="modal-section"><div class="modal-label">Альтернативная мысль</div><textarea id="cbtAlternative" placeholder="Что можно подумать по-другому?" maxlength="300" style="min-height:60px;"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn-del" id="cbtDelete" style="display:none">Удалить</button>
+      <button id="cbtCancel">Отмена</button>
+      <button class="btn-save" id="cbtSave">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- CAPSULE MODAL -->
+<div class="modal-bg" id="capsuleModal">
+  <div class="modal">
+    <div class="modal-title">Новая капсула времени</div>
+    <div class="modal-hint">Напиши письмо себе. Откроется в выбранный день.</div>
+    <div class="modal-section"><div class="modal-label">Текст письма</div><textarea id="capText" placeholder="Дорогая я..." maxlength="1000" style="min-height:150px;"></textarea></div>
+    <div class="modal-section"><div class="modal-label">Открыть через</div>
+      <div class="note-types" id="capMonths">
+        <button data-m="3">3 месяца</button>
+        <button data-m="6">6 месяцев</button>
+        <button data-m="12" class="active">12 месяцев</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button id="capCancel">Отмена</button>
+      <button class="btn-save" id="capSave">Запечатать</button>
+    </div>
+  </div>
+</div>
+
+<!-- CRISIS MODAL -->
+<div class="modal-bg" id="crisisModal">
+  <div class="modal">
+    <div class="modal-title">🆘 Мне плохо</div>
+    <div class="modal-hint" id="crisisHint">Ты не одна. Дыши медленно. Всё проходит.</div>
+    <div class="breath-circle" id="breathCircle">Дыши</div>
+    <div class="card-hint" style="text-align:center; margin-bottom:8px;">Вдох 4 сек · задержка 7 сек · выдох 8 сек</div>
+    <div style="margin-bottom:10px;">
+      <div class="modal-label">Твои контакты</div>
+      <div id="crisisContacts"></div>
+    </div>
+    <div class="modal-actions"><button class="btn-save" id="crisisClose">Мне легче</button></div>
+  </div>
+</div>
+
+<!-- PROFILE MODAL -->
+<div class="modal-bg" id="profileModal">
+  <div class="modal">
+    <div class="modal-title">Профили</div>
+    <div id="profileList"></div>
+    <button class="big-btn" id="addProfileBtn">+ Новый профиль</button>
+    <div class="modal-actions"><button id="profileCancel">Закрыть</button></div>
+  </div>
+</div>
+
+<!-- EXPORT / IMPORT / LOCK -->
+<div class="modal-bg" id="exportModal"><div class="modal"><div class="modal-title">Экспорт JSON</div><textarea id="exportText" readonly style="min-height:120px;"></textarea><div class="modal-actions"><button id="exportCancel">Закрыть</button><button id="exportCopy">Скопировать</button><button class="btn-save" id="exportDownload">Скачать</button></div></div></div>
+<div class="modal-bg" id="importModal"><div class="modal"><div class="modal-title">Импорт JSON</div><textarea id="importText" placeholder="Вставь JSON..." style="min-height:120px;"></textarea><div class="modal-actions"><button id="importCancel">Закрыть</button><button class="btn-save" id="importLoad">Загрузить</button></div></div></div>
+<div class="modal-bg" id="lockModal"><div class="modal"><div class="modal-title">Введите PIN</div><input type="text" id="lockInput" maxlength="4" inputmode="numeric" placeholder="••••"><div class="modal-actions"><button class="btn-save" id="lockSubmit">Войти</button></div></div></div><script>
+const KEY = 'mood-diary-v4';
+const OLD_KEY = 'mood-diary-v3';
+const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const DOW_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const MOODS = [
+  { level: 0, label: 'Ужасно',  emojis: ['😢','😭','😞','😔','🥺'], color: 'var(--mood-0)', soft: 'var(--mood-0-soft)' },
+  { level: 1, label: 'Плохо',   emojis: ['😕','🙁','😟','😖','😩'], color: 'var(--mood-1)', soft: 'var(--mood-1-soft)' },
+  { level: 2, label: 'Норм',    emojis: ['😐','😶','🫤','😑','🤨'], color: 'var(--mood-2)', soft: 'var(--mood-2-soft)' },
+  { level: 3, label: 'Хорошо',  emojis: ['🙂','😊','😌','☺️','🙃'], color: 'var(--mood-3)', soft: 'var(--mood-3-soft)' },
+  { level: 4, label: 'Отлично', emojis: ['😄','😁','🤩','🥳','😍'], color: 'var(--mood-4)', soft: 'var(--mood-4-soft)' }
+];
+const ACCENTS = [
+  { name: 'violet', value: '#a78bfa' }, { name: 'pink', value: '#ec4899' },
+  { name: 'blue', value: '#3b82f6' }, { name: 'emerald', value: '#10b981' },
+  { name: 'orange', value: '#f97316' }, { name: 'rose', value: '#f43f5e' }
+];
+const FONTS = {
+  system: { label: 'Системный', value: 'system-ui, -apple-system, sans-serif' },
+  georgia: { label: 'Georgia', value: 'Georgia, "Times New Roman", serif' },
+  rounded: { label: 'Chalkboard', value: '"Chalkboard SE", "Comic Sans MS", cursive' },
+  handwriting: { label: 'Bradley Hand', value: '"Bradley Hand", "Snell Roundhand", cursive' },
+  elegant: { label: 'Didot', value: 'Didot, "Bodoni 72", Georgia, serif' },
+  mono: { label: 'Menlo', value: 'ui-monospace, "SF Mono", Menlo, monospace' }
+};
+const DEFAULT_TAGS = ['работа', 'семья', 'спорт', 'сон', 'еда', 'отдых'];
+const WEATHER = [
+  { id: 'sun', emoji: '☀️', label: 'Солнце' }, { id: 'cloud', emoji: '☁️', label: 'Облачно' },
+  { id: 'rain', emoji: '🌧', label: 'Дождь' }, { id: 'snow', emoji: '❄️', label: 'Снег' }, { id: 'storm', emoji: '⛈', label: 'Гроза' }
+];
+const PROMPT_SETS = {
+  morning: ['Как я спала?', 'Что меня ждёт сегодня?', 'С каким настроением начинаю день?'],
+  evening: ['Что сегодня порадовало?', 'За что я благодарна?', 'Что бы я изменила?', 'Что хочу запомнить?'],
+  anxious: ['Что меня беспокоит?', 'Что я могу контролировать?', 'Что я не могу контролировать?', 'Что бы я сказала подруге?'],
+  happy: ['Что сделало день таким хорошим?', 'Как я могу повторить это?', 'Кого хочу поблагодарить?'],
+  random: ['Что нового узнала?', 'С кем общалась и что почувствовала?', 'Что меня удивило?', 'Что помогло сегодня?', 'Что забирало энергию?', 'За что могу себя похвалить?', 'Чему я научилась?', 'Какая маленькая победа была?']
+};
+const POSITIVE_WORDS = new Set(['хорошо','радость','радостно','счастье','счастлива','любовь','люблю','классно','здорово','отлично','прекрасно','весело','успех','успешно','победа','довольна','доволен','благодарна','благодарен','спасибо','солнце','тепло','друг','друзья','семья','вкусно','красиво','интересно','приятно','лучше','радует','нравится','получилось','смешно','лёгкий','легко','спокойно','уютно','вдохновение']);
+const NEGATIVE_WORDS = new Set(['плохо','грустно','грусть','печаль','злость','злюсь','устала','устал','усталость','тревога','тревожно','страх','страшно','больно','боль','обидно','обида','раздражает','раздражение','неприятно','противно','тошно','тяжело','трудно','провал','ошибка','ошиблась','не получилось','не вышло','ссора','конфликт','скандал','плакала','плачу','слёзы','слезы','одиноко','одиночество','пусто','никак','не могу','не хочу','бесит','достало','надоело','депрессия','паника','стыдно','вина','виновата']);
+const ANIMAL_ACTIONS = {
+  cat: ['Мяу', 'Мурр', 'Мяу-мяу'], dog: ['Гав', 'Гав-гав', 'Тяв'], penguin: ['Кря', 'Кря-кря'],
+  parrot: ['Кар', 'Кар-р', 'Ке-ке'], hamster: ['Пи-пи', 'Пи'], flamingo: ['Кр-р', 'Хонк'],
+  fox: ['Тяв', 'Яв'], owl: ['Уху', 'Ух-ух'], dragon: ['Рррр', 'Фырр'], unicorn: ['И-го-го', 'Хрр']
+};
+const MOOD_PHRASES = {
+  0: ['Ох...', 'Бедняжка 🥺', 'Я с тобой 💙', 'Всё пройдёт', 'Обнимаю крепко', 'Держись!'],
+  1: ['Грустно...', 'Обнимаю 🫂', 'Всё наладится', 'Я рядом'],
+  2: ['Норм...', 'Бывает', 'И так сойдёт', 'Обычный день'],
+  3: ['Хорошо!', 'Приятно!', 'Продолжай так!', 'Классный день!'],
+  4: ['🎉 Отличный день!', 'Ты сияешь!', 'Так держать!', 'Ура-ура!', 'Я так рад!']
+};
+const IDLE_PHRASES = ['Привет!', 'Как дела?', 'Погладь меня!', '❤️', 'Ты лучший!', 'Спать хочу...', 'Я тебя люблю', 'Всё хорошо!', '🐾'];
+const RARE_PHRASES = {
+  night: ['🌙 Не спится?', 'Ты не одна в эту ночь'],
+  morning: ['☀️ Доброе утро!', 'Как спалось?'],
+  streak100: ['🏆 100 дней! Я горжусь тобой!'],
+  streak30: ['🔥 Месяц подряд! Невероятно!'],
+  rain: ['☔ Дождик... Побудь с собой', '🌧 Обними плед'],
+  sunday: ['☕ Воскресенье. Отдохни!']
+};
+const ACCESSORIES = [
+  { id: 'hat', emoji: '🎩', label: 'Шляпа' }, { id: 'crown', emoji: '👑', label: 'Корона' },
+  { id: 'bow', emoji: '🎀', label: 'Бант' }, { id: 'glasses', emoji: '👓', label: 'Очки' },
+  { id: 'scarf', emoji: '🧣', label: 'Шарф' }, { id: 'boots', emoji: '👢', label: 'Сапоги' }
+];
+const EYE_SHAPES = {
+  open: c => `<ellipse cx="-14" cy="0" rx="8" ry="10" fill="${c}"/><ellipse cx="14" cy="0" rx="8" ry="10" fill="${c}"/><ellipse cx="-14" cy="0" rx="3.5" ry="7" fill="#0f172a"/><ellipse cx="14" cy="0" rx="3.5" ry="7" fill="#0f172a"/><circle cx="-11.5" cy="-4" r="2.2" fill="white"/><circle cx="16.5" cy="-4" r="2.2" fill="white"/>`,
+  blink: () => `<line x1="-22" y1="0" x2="-6" y2="0" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/><line x1="6" y1="0" x2="22" y2="0" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>`,
+  closedHappy: () => `<path d="M-22 2 Q-14 -8 -6 2" stroke="#0f172a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M6 2 Q14 -8 22 2" stroke="#0f172a" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  droopy: c => `<ellipse cx="-14" cy="2" rx="8" ry="8" fill="${c}"/><ellipse cx="14" cy="2" rx="8" ry="8" fill="${c}"/><ellipse cx="-14" cy="3" rx="3.5" ry="5" fill="#0f172a"/><ellipse cx="14" cy="3" rx="3.5" ry="5" fill="#0f172a"/><path d="M-22 -6 Q-14 -13 -6 -6" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M6 -6 Q14 -13 22 -6" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+  crying: c => `<ellipse cx="-14" cy="-2" rx="8" ry="9" fill="${c}"/><ellipse cx="14" cy="-2" rx="8" ry="9" fill="${c}"/><ellipse cx="-14" cy="-2" rx="3.5" ry="6" fill="#0f172a"/><ellipse cx="14" cy="-2" rx="3.5" ry="6" fill="#0f172a"/>`,
+  angry: c => `<ellipse cx="-14" cy="2" rx="8" ry="9" fill="${c}"/><ellipse cx="14" cy="2" rx="8" ry="9" fill="${c}"/><ellipse cx="-14" cy="2" rx="3.5" ry="6" fill="#0f172a"/><ellipse cx="14" cy="2" rx="3.5" ry="6" fill="#0f172a"/><path d="M-22 -8 L-8 -4" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/><path d="M22 -8 L8 -4" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>`,
+  half: c => `<path d="M-22 -2 L-6 -2 Q-14 6 -22 6 Z" fill="${c}"/><path d="M6 -2 L22 -2 Q14 6 6 6 Z" fill="${c}"/><ellipse cx="-14" cy="2" rx="3" ry="3" fill="#0f172a"/><ellipse cx="14" cy="2" rx="3" ry="3" fill="#0f172a"/>`,
+  wide: c => `<ellipse cx="-14" cy="0" rx="10" ry="12" fill="white"/><ellipse cx="14" cy="0" rx="10" ry="12" fill="white"/><ellipse cx="-14" cy="0" rx="7" ry="9" fill="${c}"/><ellipse cx="14" cy="0" rx="7" ry="9" fill="${c}"/><ellipse cx="-14" cy="0" rx="4" ry="6" fill="#0f172a"/><ellipse cx="14" cy="0" rx="4" ry="6" fill="#0f172a"/><circle cx="-11" cy="-4" r="2.5" fill="white"/><circle cx="17" cy="-4" r="2.5" fill="white"/>`,
+  heart: () => `<path d="M-14 -6 Q-19 -12 -23 -6 Q-23 2 -14 10 Q-5 2 -5 -6 Q-9 -12 -14 -6 Z" fill="#ec4899"/><path d="M14 -6 Q9 -12 5 -6 Q5 2 14 10 Q23 2 23 -6 Q19 -12 14 -6 Z" fill="#ec4899"/>`,
+  sparkle: c => `<ellipse cx="-14" cy="0" rx="9" ry="11" fill="${c}"/><ellipse cx="14" cy="0" rx="9" ry="11" fill="${c}"/><path d="M-14 -7 L-16 -3 L-20 0 L-16 3 L-14 7 L-12 3 L-8 0 L-12 -3 Z" fill="white"/><path d="M14 -7 L12 -3 L8 0 L12 3 L14 7 L16 3 L20 0 L16 -3 Z" fill="white"/>`,
+  squint: () => `<path d="M-22 -4 L-6 2 L-22 6" stroke="#0f172a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 -4 L6 2 L22 6" stroke="#0f172a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+};
+const MOUTH_MAMMAL = {
+  small: c => `<path d="M-4 0 Q0 3 4 0" stroke="${c}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
+  smile: c => `<path d="M-8 0 Q0 6 8 0" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  bigSmile: c => `<path d="M-10 0 Q0 10 10 0 Z" fill="${c}"/>`,
+  open: c => `<ellipse cx="0" cy="4" rx="5" ry="6" fill="${c}"/><ellipse cx="0" cy="4" rx="3" ry="4" fill="#f5b0a8"/>`,
+  frown: c => `<path d="M-6 4 Q0 -2 6 4" stroke="${c}" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  yawn: c => `<ellipse cx="0" cy="4" rx="7" ry="9" fill="${c}"/>`,
+  o: c => `<ellipse cx="0" cy="2" rx="3.5" ry="4.5" fill="${c}"/>`,
+  straight: c => `<line x1="-5" y1="2" x2="5" y2="2" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`
+};
+const BEAK_SHAPES = {
+  small: c => `<path d="M-6 0 L6 0 L0 9 Z" fill="${c}"/>`,
+  smile: c => `<path d="M-7 0 L7 0 L0 9 Z" fill="${c}"/>`,
+  bigSmile: c => `<path d="M-7 -2 L7 -2 L0 2 Z" fill="${c}"/><path d="M-5 2 L5 2 L0 11 Z" fill="${c}"/>`,
+  open: c => `<path d="M-6 -2 L6 -2 L0 2 Z" fill="${c}"/><path d="M-4 2 L4 2 L0 10 Z" fill="${c}"/>`,
+  frown: c => `<path d="M-6 2 L6 2 L0 10 Z" fill="${c}"/>`,
+  yawn: c => `<path d="M-7 -3 L7 -3 L0 3 Z" fill="${c}"/><path d="M-5 3 L5 3 L0 13 Z" fill="${c}"/>`,
+  o: c => `<ellipse cx="0" cy="4" rx="4" ry="6" fill="${c}"/>`,
+  straight: c => `<path d="M-6 0 L6 0 L0 9 Z" fill="${c}"/>`
+};
+const BLUSH = `<ellipse cx="-30" cy="16" rx="6" ry="4" fill="#ffb6c1" opacity="0.55"/><ellipse cx="30" cy="16" rx="6" ry="4" fill="#ffb6c1" opacity="0.55"/>`;
+const TEARS = `<path d="M-17 7 Q-16 12 -15 16" stroke="#38bdf8" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M17 7 Q16 12 15 16" stroke="#38bdf8" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+const HEARTS = `<path d="M-28 20 Q-32 18 -32 14 Q-32 10 -28 12 Q-24 10 -24 14 Q-24 18 -28 20 Z" fill="#ec4899"/><path d="M28 20 Q24 18 24 14 Q24 10 28 12 Q32 10 32 14 Q32 18 28 20 Z" fill="#ec4899"/>`;
+const EXPRESSIONS = {
+  neutral: { eyes: 'open', mouth: 'small', extra: '' },
+  happy: { eyes: 'closedHappy', mouth: 'smile', extra: BLUSH },
+  veryHappy: { eyes: 'sparkle', mouth: 'bigSmile', extra: BLUSH },
+  excited: { eyes: 'sparkle', mouth: 'open', extra: BLUSH },
+  sad: { eyes: 'droopy', mouth: 'frown', extra: '' },
+  verySad: { eyes: 'crying', mouth: 'frown', extra: TEARS },
+  angry: { eyes: 'angry', mouth: 'frown', extra: '' },
+  sleepy: { eyes: 'half', mouth: 'yawn', extra: '' },
+  love: { eyes: 'heart', mouth: 'smile', extra: HEARTS },
+  surprised: { eyes: 'wide', mouth: 'o', extra: '' },
+  thinking: { eyes: 'squint', mouth: 'straight', extra: '' },
+  confused: { eyes: 'squint', mouth: 'frown', extra: '' },
+  blink: { eyes: 'blink', mouth: 'small', extra: '' }
+};
+const MOOD_EXPRESSIONS = ['verySad', 'sad', 'neutral', 'happy', 'veryHappy'];
+const ANIMALS = {
+  cat: { name: 'Котик', emoji: '🐱', eyeColor: '#4a9eff', mouthType: 'mammal', mouthColor: '#8b5a3c',
+    render: (e, m, x) => `<g class="body-group"><ellipse cx="80" cy="164" rx="52" ry="5" fill="rgba(0,0,0,0.18)"/><path class="tail" d="M118 132 Q142 128 138 108 Q134 90 150 80" stroke="#2a1310" stroke-width="11" fill="none" stroke-linecap="round"/><ellipse cx="80" cy="128" rx="46" ry="30" fill="#e3cfb0"/><ellipse cx="80" cy="118" rx="28" ry="20" fill="#fff8ec" opacity="0.7"/><path d="M54 150 Q50 120 60 108 L70 108 Q66 128 68 150 Z" fill="#e3cfb0"/><path d="M106 150 Q110 120 100 108 L90 108 Q94 128 92 150 Z" fill="#e3cfb0"/><ellipse cx="61" cy="151" rx="10" ry="5.5" fill="#2a1310"/><ellipse cx="99" cy="151" rx="10" ry="5.5" fill="#2a1310"/><ellipse cx="80" cy="66" rx="42" ry="38" fill="#f5e6d3"/><path class="ear-l" d="M46 46 L40 6 L78 26 Z" fill="#2a1310"/><path class="ear-r" d="M114 46 L120 6 L82 26 Z" fill="#2a1310"/><path d="M52 42 L47 14 L70 28 Z" fill="#f4b0a8"/><path d="M108 42 L113 14 L90 28 Z" fill="#f4b0a8"/><path d="M80 50 Q65 48 58 68 Q60 88 80 96 Q100 88 102 68 Q95 48 80 50 Z" fill="#3d221a"/><ellipse cx="80" cy="82" rx="17" ry="11" fill="#f5e6d3"/><g transform="translate(80,62)">${e}</g><path d="M76 83 L84 83 L80 89 Z" fill="#2d1512"/><g transform="translate(80,90)">${m}</g><g stroke="#8b5a3c" stroke-width="1.2" stroke-linecap="round" opacity="0.55"><line x1="42" y1="80" x2="60" y2="82"/><line x1="42" y1="88" x2="60" y2="88"/><line x1="118" y1="80" x2="100" y2="82"/><line x1="118" y1="88" x2="100" y2="88"/></g><g transform="translate(80,62)">${x}</g></g>` },
+  dog: { name: 'Собачка', emoji: '🐶', eyeColor: '#7c4a1e', mouthType: 'mammal', mouthColor: '#5c3a1e',
+    render: (e, m, x) => `<g class="body-group"><ellipse cx="80" cy="164" rx="52" ry="5" fill="rgba(0,0,0,0.18)"/><path class="tail" d="M122 128 Q146 122 142 100 Q138 84 152 72" stroke="#c49468" stroke-width="12" fill="none" stroke-linecap="round"/><ellipse cx="80" cy="128" rx="46" ry="30" fill="#d4a373"/><ellipse cx="80" cy="122" rx="24" ry="16" fill="#f5e6c8" opacity="0.7"/><ellipse cx="61" cy="151" rx="10" ry="5.5" fill="#a0724a"/><ellipse cx="99" cy="151" rx="10" ry="5.5" fill="#a0724a"/><path d="M38 38 Q20 62 30 98 Q44 100 50 88 Q42 70 48 50 Z" fill="#7a5230"/><path d="M122 38 Q140 62 130 98 Q116 100 110 88 Q118 70 112 50 Z" fill="#7a5230"/><ellipse cx="80" cy="66" rx="42" ry="38" fill="#d4a373"/><ellipse cx="80" cy="86" rx="22" ry="17" fill="#f5e6c8"/><g transform="translate(80,62)">${e}</g><path d="M72 82 Q76 78 80 80 Q84 78 88 82 Q85 88 80 88 Q75 88 72 82 Z" fill="#5c3a1e"/><g transform="translate(80,92)">${m}</g><g transform="translate(80,62)">${x}</g></g>` },
+  penguin: { name: 'Пингвин', emoji: '🐧', eyeColor: '#0f172a', mouthType: 'bird', mouthColor: '#f59e0b',
+    render: (e, m, x) => `<g class="body-group"><ellipse cx="80" cy="164" rx="46" ry="5" fill="rgba(0,0,0,0.18)"/><ellipse cx="64" cy="158" rx="14" ry="6" fill="#f59e0b"/><ellipse cx="96" cy="158" rx="14" ry="6" fill="#f59e0b"/><ellipse cx="80" cy="118" rx="44" ry="44" fill="#1a2332"/><ellipse cx="80" cy="120" rx="30" ry="36" fill="#f5f7fa"/><path class="tail" d="M38 110 Q30 130 36 150 Q48 148 50 128 Z" fill="#1a2332"/><path class="tail" d="M122 110 Q130 130 124 150 Q112 148 110 128 Z" fill="#1a2332"/><ellipse cx="80" cy="62" rx="36" ry="32" fill="#1a2332"/><ellipse cx="66" cy="62" rx="14" ry="18" fill="#f5f7fa"/><ellipse cx="94" cy="62" rx="14" ry="18" fill="#f5f7fa"/><g transform="translate(80,62)">${e}</g><g transform="translate(80,86)">${m}</g><g transform="translate(80,62)">${x}</g></g>` },
+  parrot: { name: 'Попугай', emoji: '🦜', eyeColor: '#facc15', mouthType: 'bird', mouthColor: '#fbbf24',
+    render: (e, m, x) => `<g class="body-group"><ellipse cx="80" cy="164" rx="46" ry="5" fill="rgba(0,0,0,0.18)"/><path class="tail" d="M120 128 Q150 140 155 165 Q140 155 125 148 Z" fill="#3b82f6"/><ellipse cx="80" cy="122" rx="42" ry="42" fill="#10b981"/><ellipse cx="80" cy="126" rx="22" ry="24" fill="#fde047"/><path d="M42 104 Q26 128 32 156 Q48 150 52 128 Z" fill="#059669"/><path d="M118 104 Q134 128 128 156 Q112 150 108 128 Z" fill="#059669"/><ellipse cx="80" cy="62" rx="38" ry="34" fill="#ef4444"/><path d="M74 30 Q70 12 82 8 Q90 16 86 32 Z" fill="#b91c1c"/><path d="M86 28 Q92 10 102 12 Q100 22 94 34 Z" fill="#b91c1c"/><g transform="translate(80,62)">${e}</g><g transform="translate(80,86)">${m}</g><g transform="translate(80,62)">${x}</g></g>` },
+  hamster: { name: 'Хомяк', emoji: '🐹', eyeColor: '#2d1810', mouthType: 'mammal', mouthColor: '#8b5a3c',
+    render: (e, m, x) => `<g class="body-group"><ellipse cx="80" cy="164" rx="52" ry="5" fill="rgba(0,0,0,0.18)"/><ellipse cx="80" cy="120" rx="52" ry="40" fill="#d4a373"/><ellipse cx="80" cy="130" rx="36" ry="26" fill="#fff5e6"/><ellipse cx="40" cy="148" rx="10" ry="6" fill="#f5d0a9"/><ellipse cx="120" cy="148" rx="10" ry="6" fill="#f5d0a9"/><ellipse cx="68" cy="152" rx="9" ry="5" fill="#f5d0a9"/><ellipse cx="92" cy="152" rx="9" ry="5" fill="#f5d0a9"/><ellipse cx="80" cy="64" rx="40" ry="36" fill="#c49468"/><circle class="ear-l" cx="48" cy="34" r="12" fill="#a0724a"/><circle class="ear-r" cx="112" cy="34" r="12" fill="#a0724a"/><circle cx="48" cy="34" r="6" fill="#f4b0a8"/><circle cx="112" cy="34" r="6" fill="#f4b0a8"/><ellipse cx="52" cy="80" rx="16" ry="12" fill="#e3b88a"/><ellipse cx="108" cy="80" rx="16" ry="12" fill="#e3b88a"/><g transform="translate(80,62)">${e}</g><ellipse cx="80" cy="84" rx="3" ry="2.5" fill="#8b5a3c"/><g transform="translate(80,90)">${m}</g><g transform="translate(80,62)">${x}</g></g>` },
+  flamingo: { name: 'Фламинго', emoji: '🦩', eyeColor: '#0f172a', mouthType: 'bird', mouthColor: '#f9a8d4',
+    render: (e, m, x) => `<g class="body-group"><ellipse cx="80" cy="164" rx="44" ry="5" fill="rgba(0,0,0,0.18)"/><line x1="74" y1="140" x2="72" y2="160" stroke="#fb7185" stroke-width="4" stroke-linecap="round"/><line x1="94" y1="140" x2="96" y2="160" stroke="#fb7185" stroke-width="4" stroke-linecap="round"/><ellipse cx="80" cy="126" rx="42" ry="28" fill="#fbcfe8"/><path d="M76 110 Q58 80 66 60 Q72 50 80 54 Q92 62 88 82 Q84 100 86 112 Z" fill="#fbcfe8"/><ellipse cx="80" cy="62" rx="26" ry="22" fill="#f9a8d4"/><g transform="translate(80,62)">${e}</g><g transform="translate(80,82)">${m}</g><g transform="translate(80,62)">${x}</g></g>` },
+  fox: { name: 'Лиса', emoji: '🦊', eyeColor: '#7c4a1e', mouthType: 'mammal', mouthColor: '#2a1310',
+    render: (e, m, x) => `<g class="body-group"><ellipse cx="80" cy="164" rx="52" ry="5" fill="rgba(0,0,0,0.18)"/><path class="tail" d="M118 132 Q160 115 152 88 Q145 78 138 92 Q130 112 118 128" fill="#e07a3a"/><ellipse cx="80" cy="128" rx="46" ry="30" fill="#e07a3a"/><ellipse cx="80" cy="118" rx="28" ry="20" fill="#fff8ec" opacity="0.9"/><ellipse cx="61" cy="151" rx="10" ry="5.5" fill="#2a1310"/><ellipse cx="99" cy="151" rx="10" ry="5.5" fill="#2a1310"/><ellipse cx="80" cy="66" rx="42" ry="38" fill="#e07a3a"/><path class="ear-l" d="M46 46 L40 6 L78 26 Z" fill="#e07a3a"/><path class="ear-r" d="M114 46 L120 6 L82 26 Z" fill="#e07a3a"/><path d="M52 42 L47 14 L70 28 Z" fill="#2a1310"/><path d="M108 42 L113 14 L90 28 Z" fill="#2a1310"/><ellipse cx="80" cy="84" rx="20" ry="14" fill="#fff8ec"/><g transform="translate(80,62)">${e}</g><path d="M76 82 L84 82 L80 88 Z" fill="#2a1310"/><g transform="translate(80,92)">${m}</g><g transform="translate(80,62)">${x}</g></g>` },
+  owl: { name: 'Сова', emoji: '🦉', eyeColor: '#eab308', mouthType: 'bird', mouthColor: '#f59e0b',
+    render: (e, m, x) => `<g class="body-group"><ellipse cx="80" cy="164" rx="46" ry="5" fill="rgba(0,0,0,0.18)"/><ellipse cx="80" cy="128" rx="44" ry="36" fill="#8b6f47"/><ellipse cx="80" cy="132" rx="32" ry="26" fill="#d4b28c"/><ellipse cx="60" cy="96" rx="14" ry="18" fill="#6b543a"/><ellipse cx="100" cy="96" rx="14" ry="18" fill="#6b543a"/><ellipse cx="80" cy="64" rx="40" ry="38" fill="#8b6f47"/><path class="ear-l" d="M46 40 L42 12 L64 28 Z" fill="#6b543a"/><path class="ear-r" d="M114 40 L118 12 L96 28 Z" fill="#6b543a"/><ellipse cx="68" cy="66" rx="16" ry="16" fill="#f5e6c8"/><ellipse cx="92" cy="66" rx="16" ry="16" fill="#f5e6c8"/><g transform="translate(80,66)">${e}</g><g transform="translate(80,92)">${m}</g><g transform="translate(80,66)">${x}</g></g>` },
+  dragon: { name: 'Дракон', emoji: '🐲', eyeColor: '#eab308', mouthType: 'mammal', mouthColor: '#1a4d30',
+    render: (e, m, x) => `<g class="body-group"><ellipse cx="80" cy="164" rx="52" ry="5" fill="rgba(0,0,0,0.18)"/><path class="tail" d="M118 132 Q155 120 158 95 Q148 85 140 98 Q125 115 118 128" fill="#2d7a4f"/><ellipse cx="80" cy="128" rx="46" ry="30" fill="#2d7a4f"/><ellipse cx="80" cy="122" rx="26" ry="20" fill="#c9a227"/><ellipse cx="61" cy="151" rx="10" ry="5.5" fill="#1a4d30"/><ellipse cx="99" cy="151" rx="10" ry="5.5" fill="#1a4d30"/><ellipse cx="80" cy="66" rx="40" ry="38" fill="#2d7a4f"/><path d="M50 40 L48 14 L62 30 Z" fill="#c9a227"/><path d="M110 40 L112 14 L98 30 Z" fill="#c9a227"/><ellipse cx="80" cy="80" rx="22" ry="14" fill="#a7d7b0"/><g transform="translate(80,62)">${e}</g><path d="M74 82 L86 82 L80 88 Z" fill="#2d1512"/><g transform="translate(80,92)">${m}</g><g transform="translate(80,62)">${x}</g></g>` },
+  unicorn: { name: 'Единорог', emoji: '🦄', eyeColor: '#a78bfa', mouthType: 'mammal', mouthColor: '#8b5a3c',
+    render: (e, m, x) => `<g class="body-group"><ellipse cx="80" cy="164" rx="52" ry="5" fill="rgba(0,0,0,0.18)"/><path class="tail" d="M118 128 Q140 130 145 115 Q148 105 155 108 Q148 120 140 130 Q128 140 118 135" fill="#fbcfe8"/><ellipse cx="80" cy="128" rx="46" ry="30" fill="#fff8ec"/><ellipse cx="80" cy="118" rx="28" ry="20" fill="#fce7f3" opacity="0.7"/><ellipse cx="61" cy="151" rx="10" ry="5.5" fill="#fbcfe8"/><ellipse cx="99" cy="151" rx="10" ry="5.5" fill="#fbcfe8"/><ellipse cx="80" cy="66" rx="42" ry="38" fill="#fff8ec"/><path class="ear-l" d="M46 46 L40 6 L78 26 Z" fill="#fff8ec"/><path class="ear-r" d="M114 46 L120 6 L82 26 Z" fill="#fff8ec"/><path d="M52 42 L47 14 L70 28 Z" fill="#fbcfe8"/><path d="M108 42 L113 14 L90 28 Z" fill="#fbcfe8"/><path d="M74 20 L80 -5 L86 20 Z" fill="#fbbf24"/><g transform="translate(80,62)">${e}</g><path d="M76 82 L84 82 L80 88 Z" fill="#fbcce0"/><g transform="translate(80,92)">${m}</g><g transform="translate(80,62)">${x}</g></g>` }
+};
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function ymd(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function parseYmd(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function hexToRgba(hex, a) { const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16); return `rgba(${r},${g},${b},${a})`; }
+function formatDateRu(d) { return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }); }
+</script><script>
+function defaultProfile(name) {
+  return { id: uid(), name: name || 'Основной', entries: {}, cbt: [], capsules: [] };
+}
+function defaultState() {
+  const now = new Date();
+  return {
+    profiles: [defaultProfile()], activeProfileId: null,
+    ui: {
+      theme: 'dark', accent: 'violet', animal: 'cat', accessories: [], font: 'system',
+      usedAnimals: ['cat'], view: { year: now.getFullYear(), month: now.getMonth() },
+      viewMode: 'month', sound: true, vibration: true, pin: '',
+      largeFont: false, autoTheme: false, seasonal: true, tts: false,
+      reminder: { enabled: false, time: '21:00' },
+      tags: [...DEFAULT_TAGS], streakFreezes: 2, streakFreezesUsed: [],
+      quests: { weekStart: '', completed: [] }, xp: 0,
+      petMood: 100, petSatiety: 100, petLevel: 1,
+      lastOpened: ymd(now), firstRun: ymd(now),
+      autoBackup: true, lastBackup: '',
+      wordPeriod: 'all', wordTag: '',
+      tlSearch: '', tlMoodFilter: null, tlTagFilter: null,
+      contacts: [
+        { name: 'Друг/подруга', phone: '' }, { name: 'Мама', phone: '' }, { name: 'Врач', phone: '' }
+      ],
+      shownRarePhrases: []
+    }
+  };
+}
+function getProfile() { let p = state.profiles.find(x => x.id === state.activeProfileId); if (!p) { p = state.profiles[0]; state.activeProfileId = p.id; } return p; }
+function E() { return getProfile().entries; }
+function CBT() { return getProfile().cbt || (getProfile().cbt = []); }
+function CAPS() { return getProfile().capsules || (getProfile().capsules = []); }
+function sanitize(s) {
+  const base = defaultState();
+  s = Object.assign({}, base, s || {});
+  s.ui = Object.assign({}, base.ui, s.ui || {});
+  if (!Array.isArray(s.profiles) || !s.profiles.length) s.profiles = base.profiles;
+  s.profiles.forEach(p => {
+    if (!p.id) p.id = uid();
+    if (!p.name) p.name = 'Основной';
+    if (!p.entries) p.entries = {};
+    if (!Array.isArray(p.cbt)) p.cbt = [];
+    if (!Array.isArray(p.capsules)) p.capsules = [];
+    Object.values(p.entries).forEach(e => {
+      if (e.photo && !e.photos) { e.photos = [e.photo]; delete e.photo; }
+      if (!e.photos) e.photos = [];
+      if (!e.tags) e.tags = [];
+      if (!e.emoji) e.emoji = (MOODS[e.mood] || MOODS[2]).emojis[0];
+      if (!e.gratitude) e.gratitude = ['', '', ''];
+      if (!e.time) e.time = '';
+    });
+  });
+  if (!s.activeProfileId || !s.profiles.find(p => p.id === s.activeProfileId)) s.activeProfileId = s.profiles[0].id;
+  if (!Array.isArray(s.ui.tags)) s.ui.tags = [...DEFAULT_TAGS];
+  if (!Array.isArray(s.ui.accessories)) s.ui.accessories = [];
+  if (!Array.isArray(s.ui.streakFreezesUsed)) s.ui.streakFreezesUsed = [];
+  if (!Array.isArray(s.ui.contacts)) s.ui.contacts = base.ui.contacts;
+  if (!Array.isArray(s.ui.shownRarePhrases)) s.ui.shownRarePhrases = [];
+  if (typeof s.ui.streakFreezes !== 'number') s.ui.streakFreezes = 2;
+  if (typeof s.ui.xp !== 'number') s.ui.xp = 0;
+  if (typeof s.ui.petMood !== 'number') s.ui.petMood = 100;
+  if (typeof s.ui.petSatiety !== 'number') s.ui.petSatiety = 100;
+  if (typeof s.ui.petLevel !== 'number') s.ui.petLevel = 1;
+  if (!s.ui.reminder) s.ui.reminder = { enabled: false, time: '21:00' };
+  if (!s.ui.quests) s.ui.quests = { weekStart: '', completed: [] };
+  if (typeof s.ui.autoBackup !== 'boolean') s.ui.autoBackup = true;
+  if (!s.ui.lastBackup) s.ui.lastBackup = '';
+  if (!s.ui.wordPeriod) s.ui.wordPeriod = 'all';
+  if (!s.ui.contacts.length) s.ui.contacts = base.ui.contacts;
+  return s;
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return sanitize(JSON.parse(raw));
+    const old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null');
+    if (old) {
+      const s = defaultState();
+      s.profiles = old.profiles.map(p => ({ ...defaultProfile(p.name), id: p.id, entries: p.entries || {}, cbt: [], capsules: [] }));
+      s.activeProfileId = old.activeProfileId || s.profiles[0].id;
+      s.ui = Object.assign(s.ui, old.ui || {});
+      return sanitize(s);
+    }
+  } catch (e) { console.error('load', e); }
+  return defaultState();
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { console.error('save', e); } }
+let state = load();
+
+// === SOUND / VIBRATE / TTS / VOICE ===
+let audioCtx = null;
+function beep(freq, dur) {
+  if (!state.ui.sound) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.frequency.value = freq || 880; gain.gain.value = 0.08;
+    osc.start(); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 60) / 1000);
+    osc.stop(audioCtx.currentTime + (dur || 60) / 1000);
+  } catch (e) {}
+}
+function vibrate(ms) { if (!state.ui.vibration) return; if (navigator.vibrate) try { navigator.vibrate(ms || 10); } catch (e) {} }
+function speak(text) {
+  if (!state.ui.tts) return;
+  if (!('speechSynthesis' in window)) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ru-RU'; u.rate = 1.05; u.pitch = 1.2; u.volume = 0.8;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) {}
+}
+let voiceRec = null;
+function startVoice(callback, btn) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert('Голосовой ввод не поддерживается в этом браузере'); return; }
+  if (voiceRec) { try { voiceRec.stop(); } catch {} voiceRec = null; if (btn) btn.textContent = '🎤'; return; }
+  try {
+    voiceRec = new SR();
+    voiceRec.lang = 'ru-RU'; voiceRec.continuous = false; voiceRec.interimResults = false;
+    if (btn) btn.textContent = '⏹';
+    voiceRec.onresult = (e) => {
+      const text = e.results[0][0].transcript;
+      callback(text);
+    };
+    voiceRec.onerror = () => { if (btn) btn.textContent = '🎤'; voiceRec = null; };
+    voiceRec.onend = () => { if (btn) btn.textContent = '🎤'; voiceRec = null; };
+    voiceRec.start();
+  } catch (e) { alert('Не удалось запустить микрофон'); if (btn) btn.textContent = '🎤'; voiceRec = null; }
+}
+
+// === HELPERS ===
+function getEntry(ds) { return E()[ds] || null; }
+function weekStartOf(date) { const d = new Date(date); d.setHours(0,0,0,0); const day = d.getDay(); const diff = day === 0 ? -6 : 1 - day; d.setDate(d.getDate() + diff); return d; }
+function computeStreak() {
+  let d = new Date(); d.setHours(0,0,0,0);
+  if (!E()[ymd(d)]) d.setDate(d.getDate() - 1);
+  let st = 0; while (E()[ymd(d)]) { st++; d.setDate(d.getDate() - 1); } return st;
+}
+function computeGoodStreak() {
+  let d = new Date(); d.setHours(0,0,0,0);
+  const todayDs = ymd(d);
+  if (!E()[todayDs] || E()[todayDs].mood < 3) d.setDate(d.getDate() - 1);
+  let st = 0; while (true) { const ds = ymd(d); if (E()[ds] && E()[ds].mood >= 3) { st++; d.setDate(d.getDate() - 1); } else break; } return st;
+}
+function computeMonthStats(year, month) {
+  const dim = new Date(year, month + 1, 0).getDate();
+  const dist = [0,0,0,0,0]; let sum = 0, count = 0;
+  for (let d = 1; d <= dim; d++) { const e = E()[ymd(new Date(year, month, d))]; if (e) { dist[e.mood]++; sum += e.mood; count++; } }
+  return { dist, count, avg: count ? sum / count : null };
+}
+function topWords(period, tagFilter) {
+  const freq = {}; const entries = E();
+  let fromDate = null;
+  if (period === 'month') { const now = new Date(); fromDate = new Date(now.getFullYear(), now.getMonth(), 1); }
+  else if (period === 'year') { fromDate = new Date(new Date().getFullYear(), 0, 1); }
+  Object.entries(entries).forEach(([ds, e]) => {
+    if (fromDate && parseYmd(ds) < fromDate) return;
+    if (tagFilter && (!e.tags || !e.tags.includes(tagFilter))) return;
+    if (!e.note) return;
+    e.note.toLowerCase().split(/[\s,.;:!?()«»"\-—–]+/).forEach(w => { if (w.length < 4) return; freq[w] = (freq[w] || 0) + 1; });
+  });
+  return Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 15);
+}
+function topEmojis() {
+  const freq = {}; Object.values(E()).forEach(e => { if (e.emoji) freq[e.emoji] = (freq[e.emoji] || 0) + 1; });
+  return Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 8);
+}
+function dayOfWeekStats() {
+  const arr = [[],[],[],[],[],[],[]];
+  Object.entries(E()).forEach(([ds, e]) => { const wd = (parseYmd(ds).getDay() + 6) % 7; arr[wd].push(e.mood); });
+  return arr.map(a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+}
+function timeOfDayStats() {
+  const buckets = { morning: [], day: [], evening: [], night: [] };
+  Object.values(E()).forEach(e => {
+    if (!e.time) return;
+    const h = parseInt(e.time.split(':')[0]) || 12;
+    let k = 'day';
+    if (h >= 5 && h < 12) k = 'morning';
+    else if (h >= 12 && h < 18) k = 'day';
+    else if (h >= 18 && h < 23) k = 'evening';
+    else k = 'night';
+    buckets[k].push(e.mood);
+  });
+  return { morning: buckets.morning.length ? buckets.morning.reduce((x, y) => x + y) / buckets.morning.length : 0, day: buckets.day.length ? buckets.day.reduce((x, y) => x + y) / buckets.day.length : 0, evening: buckets.evening.length ? buckets.evening.reduce((x, y) => x + y) / buckets.evening.length : 0, night: buckets.night.length ? buckets.night.reduce((x, y) => x + y) / buckets.night.length : 0 };
+}
+function correlations(field) {
+  // field: energy, stress, sleep, anxiety - вычислим среднее mood для каждого значения
+  const buckets = {};
+  Object.values(E()).forEach(e => {
+    const v = field === 'sleep' ? (e.sleep > 0 ? Math.round(e.sleep) : null) : e[field];
+    if (v === null || v === undefined || v === '' || v === 0) return;
+    if (!buckets[v]) buckets[v] = { sum: 0, count: 0 };
+    buckets[v].sum += e.mood; buckets[v].count++;
+  });
+  return Object.entries(buckets).map(([v, s]) => ({ value: v, avg: s.sum / s.count, count: s.count })).sort((a, b) => a.value - b.value);
+}
+function sentimentScore(text) {
+  if (!text) return 0;
+  const words = text.toLowerCase().split(/[\s,.;:!?()«»"\-—–]+/);
+  let pos = 0, neg = 0;
+  words.forEach(w => { if (POSITIVE_WORDS.has(w)) pos++; if (NEGATIVE_WORDS.has(w)) neg++; });
+  return pos - neg;
+}
+function wordSentimentByMood() {
+  const byMood = {0: [], 1: [], 2: [], 3: [], 4: []};
+  Object.values(E()).forEach(e => { if (e.note) byMood[e.mood].push(sentimentScore(e.note)); });
+  return Object.entries(byMood).map(([m, arr]) => ({ mood: +m, avg: arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0, count: arr.length }));
+}
+function tagStats() {
+  const stats = {}; state.ui.tags.forEach(t => stats[t] = { sum: 0, count: 0 });
+  Object.values(E()).forEach(e => { (e.tags || []).forEach(t => { if (!stats[t]) stats[t] = { sum: 0, count: 0 }; stats[t].sum += e.mood; stats[t].count++; }); });
+  return stats;
+}
+function memoryFromLastYear() {
+  const today = new Date(); const lastYear = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
+  const ds = ymd(lastYear); return { date: lastYear, entry: E()[ds] || null };
+}
+function xpForLevel(l) { return l * 100; }
+function addXP(a) {
+  const prev = Math.floor(state.ui.xp / 100) + 1;
+  state.ui.xp += a;
+  const now = Math.floor(state.ui.xp / 100) + 1;
+  if (now > prev) { animalSay(`🎉 Уровень ${now}!`); speak(`Уровень ${now}`); launchFireworks(); }
+}
+const QUESTS = [
+  { id: 'q7days', icon: '📅', title: '7 записей за неделю', check: () => {
+    const ws = weekStartOf(new Date()); let c = 0;
+    for (let i = 0; i < 7; i++) { const d = new Date(ws); d.setDate(d.getDate() + i); if (E()[ymd(d)]) c++; }
+    return { done: c >= 7, progress: `${c}/7` };
+  }},
+  { id: 'q3tags', icon: '🏷', title: '3 разных тега', check: () => {
+    const ws = weekStartOf(new Date()); const tags = new Set();
+    for (let i = 0; i < 7; i++) { const d = new Date(ws); d.setDate(d.getDate() + i); const e = E()[ymd(d)]; if (e && e.tags) e.tags.forEach(t => tags.add(t)); }
+    return { done: tags.size >= 3, progress: `${tags.size}/3` };
+  }},
+  { id: 'q2notes', icon: '📝', title: '2 заметки', check: () => {
+    const ws = weekStartOf(new Date()); let c = 0;
+    for (let i = 0; i < 7; i++) { const d = new Date(ws); d.setDate(d.getDate() + i); const e = E()[ymd(d)]; if (e && e.note && e.note.length > 5) c++; }
+    return { done: c >= 2, progress: `${c}/2` };
+  }},
+  { id: 'qphoto', icon: '📸', title: 'Добавь фото', check: () => {
+    const ws = weekStartOf(new Date()); let c = 0;
+    for (let i = 0; i < 7; i++) { const d = new Date(ws); d.setDate(d.getDate() + i); const e = E()[ymd(d)]; if (e && e.photos && e.photos.length) c++; }
+    return { done: c >= 1, progress: `${Math.min(c, 1)}/1` };
+  }},
+  { id: 'q5moods', icon: '🌈', title: 'Все 5 настроений', check: () => {
+    const ws = weekStartOf(new Date()); const moods = new Set();
+    for (let i = 0; i < 7; i++) { const d = new Date(ws); d.setDate(d.getDate() + i); const e = E()[ymd(d)]; if (e) moods.add(e.mood); }
+    return { done: moods.size >= 5, progress: `${moods.size}/5` };
+  }}
+];
+function checkQuestsAndAward() {
+  const ws = ymd(weekStartOf(new Date()));
+  if (state.ui.quests.weekStart !== ws) { state.ui.quests = { weekStart: ws, completed: [] }; save(); }
+  QUESTS.forEach(q => { const res = q.check(); if (res.done && !state.ui.quests.completed.includes(q.id)) { state.ui.quests.completed.push(q.id); addXP(50); save(); } });
+}
+function updatePetOnEntry() { state.ui.petMood = Math.min(100, state.ui.petMood + 5); state.ui.petSatiety = Math.max(0, state.ui.petSatiety - 5); save(); }
+function updatePetDaily() {
+  const today = ymd(new Date()); const last = state.ui.lastOpened;
+  if (last === today) return;
+  const diff = Math.round((parseYmd(today) - parseYmd(last)) / 86400000);
+  if (diff > 0) { state.ui.petMood = Math.max(0, state.ui.petMood - 3 * diff); state.ui.petSatiety = Math.max(0, state.ui.petSatiety - 10 * diff); state.ui.lastOpened = today; save(); }
+}
+function useFreeze(ds) {
+  if (state.ui.streakFreezes <= 0) return false;
+  if (state.ui.streakFreezesUsed.includes(ds)) return false;
+  state.ui.streakFreezes--; state.ui.streakFreezesUsed.push(ds); save(); return true;
+}
+function resetMonthlyFreezes() {
+  const now = new Date(); const monthKey = `${now.getFullYear()}-${now.getMonth()}`;
+  const used = state.ui.streakFreezesUsed.filter(ds => { const d = parseYmd(ds); return `${d.getFullYear()}-${d.getMonth()}` === monthKey; });
+  if (used.length !== state.ui.streakFreezesUsed.length) { state.ui.streakFreezesUsed = used; state.ui.streakFreezes = Math.max(state.ui.streakFreezes, 2 - used.length); save(); }
+}
+const ACHIEVEMENTS = [
+  { id: 'first', icon: '🌱', title: 'Первая запись', check: s => Object.keys(E()).length >= 1 },
+  { id: 'ten', icon: '📝', title: '10 записей', check: s => Object.keys(E()).length >= 10 },
+  { id: 'thirty', icon: '📔', title: '30 записей', check: s => Object.keys(E()).length >= 30 },
+  { id: 'hundred', icon: '📚', title: '100 записей', check: s => Object.keys(E()).length >= 100 },
+  { id: 'streak3', icon: '🔥', title: 'Серия 3 дня', check: s => computeStreak() >= 3 },
+  { id: 'streak7', icon: '🔥', title: 'Серия 7 дней', check: s => computeStreak() >= 7 },
+  { id: 'streak30', icon: '🔥', title: 'Серия 30 дней', check: s => computeStreak() >= 30 },
+  { id: 'good5', icon: '😄', title: '5 дней подряд хорошего настроения', check: s => computeGoodStreak() >= 5 },
+  { id: 'allMoods', icon: '🌈', title: 'Все 5 настроений', check: s => new Set(Object.values(E()).map(e => e.mood)).size >= 5 },
+  { id: 'firstPhoto', icon: '📸', title: 'Первое фото', check: s => Object.values(E()).some(e => e.photos && e.photos.length) },
+  { id: 'notes5', icon: '✍️', title: '5 заметок', check: s => Object.values(E()).filter(e => e.note).length >= 5 },
+  { id: 'allAnimals', icon: '🐾', title: 'Все 10 животных', check: s => (s.ui.usedAnimals || []).length >= 10 },
+  { id: 'month20', icon: '🗓', title: '20 записей за месяц', check: s => { const now = new Date(); let c = 0; const dim = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate(); for (let d = 1; d <= dim; d++) if (E()[ymd(new Date(now.getFullYear(), now.getMonth(), d))]) c++; return c >= 20; } },
+  { id: 'allEmojis', icon: '🎭', title: '25 разных эмодзи', check: s => new Set(Object.values(E()).map(e => e.emoji).filter(Boolean)).size >= 25 },
+  { id: 'tags5', icon: '🏷', title: '5 разных тегов', check: s => { const tags = new Set(); Object.values(E()).forEach(e => (e.tags || []).forEach(t => tags.add(t))); return tags.size >= 5; } },
+  { id: 'level5', icon: '⭐', title: 'Уровень 5', check: s => Math.floor(s.ui.xp / 100) + 1 >= 5 },
+  { id: 'quest1', icon: '🎯', title: 'Первый квест', check: s => (s.ui.quests.completed || []).length >= 1 },
+  { id: 'weather3', icon: '🌤', title: '3 разных погоды', check: s => new Set(Object.values(E()).map(e => e.weather).filter(Boolean)).size >= 3 },
+  { id: 'frozen', icon: '🧊', title: 'Использовал заморозку', check: s => (s.ui.streakFreezesUsed || []).length > 0 },
+  { id: 'cbt1', icon: '🧠', title: 'Первая CBT-запись', check: s => CBT().length >= 1 },
+  { id: 'capsule1', icon: '💌', title: 'Первая капсула', check: s => CAPS().length >= 1 },
+  { id: 'grateful3', icon: '🙏', title: 'Три благодарности', check: s => Object.values(E()).some(e => e.gratitude && e.gratitude.filter(g => g && g.trim()).length >= 3) }
+];
+function updatePetLevel() {
+  const lvl = Math.floor(state.ui.xp / 100) + 1;
+  state.ui.petLevel = lvl;
+  const catEl = document.getElementById('cat');
+  if (catEl) catEl.classList.toggle('evolved', lvl >= 5);
+}
+</script><script>
+function applyTheme() {
+  let theme = state.ui.theme;
+  if (theme === 'auto' || state.ui.autoTheme) {
+    const h = new Date().getHours();
+    const isDay = h >= 7 && h < 19;
+    theme = (theme === 'light' && !state.ui.autoTheme) ? 'light' : (isDay ? 'light' : 'dark');
+    if (state.ui.theme === 'auto') theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  document.documentElement.setAttribute('data-theme', theme);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'light' ? '#f8fafc' : '#0f172a');
+  const mode = state.ui.theme;
+  document.getElementById('themeToggle').textContent = mode === 'auto' ? '🌗' : (mode === 'light' ? '☀️' : '🌙');
+}
+function applyAccent() {
+  const c = ACCENTS.find(x => x.name === state.ui.accent) || ACCENTS[0];
+  document.documentElement.style.setProperty('--accent', c.value);
+  document.documentElement.style.setProperty('--accent-soft', hexToRgba(c.value, 0.15));
+  document.documentElement.style.setProperty('--accent-border', hexToRgba(c.value, 0.4));
+}
+function applyFont() {
+  const f = FONTS[state.ui.font] || FONTS.system;
+  document.documentElement.style.setProperty('--font', f.value);
+}
+function applyLargeFont() { document.body.classList.toggle('large-font', !!state.ui.largeFont); }
+function applySeason() {
+  const m = new Date().getMonth();
+  let s = '';
+  if (m === 11 || m <= 1) s = 'winter';
+  else if (m >= 2 && m <= 4) s = 'spring';
+  else if (m >= 8 && m <= 10) s = 'autumn';
+  document.body.setAttribute('data-season', state.ui.seasonal ? s : '');
+}
+let currentExpression = 'neutral', blinkTimer = null, idleTimer = null;
+function renderAccessories() {
+  const el = document.getElementById('accessories'); el.innerHTML = '';
+  (state.ui.accessories || []).forEach(accId => {
+    const acc = ACCESSORIES.find(a => a.id === accId); if (!acc) return;
+    const div = document.createElement('div'); div.className = 'accessory ' + accId; div.textContent = acc.emoji; el.appendChild(div);
+  });
+}
+function renderAnimalSVG() {
+  const animal = ANIMALS[state.ui.animal] || ANIMALS.cat;
+  const expr = EXPRESSIONS[currentExpression] || EXPRESSIONS.neutral;
+  const eyes = (EYE_SHAPES[expr.eyes] || EYE_SHAPES.open)(animal.eyeColor);
+  const mouth = animal.mouthType === 'bird' ? BEAK_SHAPES[expr.mouth](animal.mouthColor) : MOUTH_MAMMAL[expr.mouth](animal.mouthColor);
+  document.getElementById('animal-svg').innerHTML = animal.render(eyes, mouth, expr.extra || '');
+  renderAccessories();
+  updatePetLevel();
+}
+function setAnimalExpression(name) {
+  currentExpression = name; renderAnimalSVG();
+  const c = document.getElementById('cat'); c.classList.remove('happy', 'sad');
+  if (['happy', 'veryHappy', 'excited', 'love'].includes(name)) c.classList.add('happy');
+  if (['sad', 'verySad'].includes(name)) c.classList.add('sad');
+}
+function animalSay(text) {
+  document.querySelectorAll('.speech').forEach(el => el.remove());
+  const el = document.createElement('div'); el.className = 'speech'; el.textContent = text;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2400);
+  speak(text);
+}
+function animalReact(moodLevel) {
+  setAnimalExpression(MOOD_EXPRESSIONS[moodLevel]);
+  const acts = ANIMAL_ACTIONS[state.ui.animal] || ANIMAL_ACTIONS.cat;
+  const phrase = Math.random() < 0.35 ? acts[Math.floor(Math.random() * acts.length)] + '!' : MOOD_PHRASES[moodLevel][Math.floor(Math.random() * MOOD_PHRASES[moodLevel].length)];
+  setTimeout(() => animalSay(phrase), 150);
+  clearTimeout(animalReact._t); animalReact._t = setTimeout(() => setAnimalExpression('neutral'), 3500);
+}
+function animalIdle() {
+  const entry = getEntry(ymd(new Date()));
+  if (entry) setAnimalExpression(MOOD_EXPRESSIONS[entry.mood]); else setAnimalExpression('neutral');
+  if (state.ui.petSatiety < 30 && !entry) setTimeout(() => animalSay('🍖 Покорми меня!'), 1000);
+}
+function startAnimalBehavior() {
+  clearInterval(blinkTimer);
+  blinkTimer = setInterval(() => {
+    if (currentExpression === 'blink') return;
+    if (['closedHappy', 'crying', 'heart', 'squint'].includes(currentExpression)) return;
+    const prev = currentExpression; setAnimalExpression('blink'); setTimeout(() => setAnimalExpression(prev), 150);
+  }, 4000);
+  clearInterval(idleTimer);
+  idleTimer = setInterval(() => {
+    if (Math.random() < 0.25 && !document.querySelector('.speech')) {
+      const acts = ANIMAL_ACTIONS[state.ui.animal] || ANIMAL_ACTIONS.cat;
+      const phrase = Math.random() < 0.5 ? acts[Math.floor(Math.random() * acts.length)] + '!' : IDLE_PHRASES[Math.floor(Math.random() * IDLE_PHRASES.length)];
+      animalSay(phrase);
+    }
+  }, 25000);
+}
+function selectAnimal(key) {
+  if (!ANIMALS[key]) return;
+  state.ui.animal = key;
+  if (!state.ui.usedAnimals.includes(key)) state.ui.usedAnimals.push(key);
+  save(); currentExpression = 'neutral'; renderAnimalSVG(); renderSettings();
+  animalSay((ANIMAL_ACTIONS[key] || ANIMAL_ACTIONS.cat)[0] + '!'); beep(880, 50); vibrate(10);
+}
+function checkRarePhrases() {
+  const todayDs = ymd(new Date());
+  const hour = new Date().getHours();
+  const shown = state.ui.shownRarePhrases;
+  let phrase = null;
+  if (hour >= 0 && hour < 6 && !shown.includes('night')) { phrase = RARE_PHRASES.night[0]; shown.push('night'); }
+  else if (hour >= 6 && hour < 10 && !shown.includes('morning')) { phrase = RARE_PHRASES.morning[0]; shown.push('morning'); }
+  else if (computeStreak() >= 30 && !shown.includes('streak30')) { phrase = RARE_PHRASES.streak30[0]; shown.push('streak30'); }
+  else if (computeStreak() >= 100 && !shown.includes('streak100')) { phrase = RARE_PHRASES.streak100[0]; shown.push('streak100'); }
+  else if (new Date().getDay() === 0 && !shown.includes('sunday')) { phrase = RARE_PHRASES.sunday[0]; shown.push('sunday'); }
+  if (phrase) { save(); setTimeout(() => animalSay(phrase), 3000); }
+}
+function renderTodayCard() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const ds = ymd(today); const entry = getEntry(ds);
+  document.getElementById('todayTitle').textContent = 'Сегодня, ' + today.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  const moodsEl = document.getElementById('todayMoods'); moodsEl.innerHTML = '';
+  MOODS.forEach(m => {
+    const b = document.createElement('button');
+    b.className = 'mood-btn' + (entry && entry.mood === m.level ? ' active' : '');
+    b.style.setProperty('--mood-color', m.color); b.style.setProperty('--mood-soft', m.soft);
+    const emoji = (entry && entry.mood === m.level && entry.emoji) || m.emojis[0];
+    b.innerHTML = `<span class="me">${emoji}</span><span class="ml">${m.label}</span>`;
+    b.addEventListener('click', () => setTodayMood(m.level));
+    moodsEl.appendChild(b);
+  });
+  const noteEl = document.getElementById('todayNote');
+  if (entry && entry.note) { noteEl.style.display = 'block'; noteEl.textContent = '📝 ' + entry.note; } else noteEl.style.display = 'none';
+  const photoRow = document.getElementById('todayPhotoRow');
+  if (entry && entry.photos && entry.photos.length) { photoRow.style.display = 'flex'; photoRow.innerHTML = entry.photos.map(p => `<img src="${p}">`).join(''); } else photoRow.style.display = 'none';
+  const tagsEl = document.getElementById('todayTags'); tagsEl.innerHTML = '';
+  if (entry && entry.tags) entry.tags.forEach(t => { const c = document.createElement('span'); c.className = 'tag-chip'; c.textContent = t; tagsEl.appendChild(c); });
+  const petStatus = document.getElementById('petStatus'), petActions = document.getElementById('petActions');
+  if (state.ui.petSatiety < 100 || state.ui.petMood < 100) {
+    petStatus.style.display = 'flex';
+    document.getElementById('petMoodLabel').textContent = '😺';
+    document.getElementById('petMoodFill').style.width = state.ui.petMood + '%';
+    document.getElementById('petSatLabel').textContent = '🍖';
+    document.getElementById('petSatFill').style.width = state.ui.petSatiety + '%';
+    petActions.style.display = 'flex';
+  } else { petStatus.style.display = 'none'; petActions.style.display = 'none'; }
+  // retrospective (only Sundays or Mondays)
+  const retroCard = document.getElementById('retroCard');
+  const dow = new Date().getDay();
+  if (dow === 0 || dow === 1) {
+    const ws = weekStartOf(new Date()); let sum = 0, count = 0; const moods = new Set(); const tags = {};
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(ws); d.setDate(d.getDate() + i); const e = E()[ymd(d)];
+      if (e) { sum += e.mood; count++; moods.add(e.mood); (e.tags || []).forEach(t => tags[t] = (tags[t] || 0) + 1); }
+    }
+    if (count > 0) {
+      retroCard.style.display = 'block';
+      const avg = (sum / count).toFixed(1);
+      const topTag = Object.entries(tags).sort((a, b) => b[1] - a[1])[0];
+      retroCard.innerHTML = `<h3>📊 Итоги недели</h3><p>Записей: <b>${count}</b>. Среднее настроение: <b>${avg}</b>. Настроений: <b>${moods.size}</b> из 5. ${topTag ? `Чаще всего: <b>#${escapeHtml(topTag[0])}</b>` : ''}</p>`;
+    } else retroCard.style.display = 'none';
+  } else retroCard.style.display = 'none';
+  // memory
+  const memCard = document.getElementById('memoryCard'); const mem = memoryFromLastYear();
+  if (mem.entry) {
+    memCard.style.display = 'flex';
+    document.getElementById('memoryEmoji').textContent = mem.entry.emoji || MOODS[mem.entry.mood].emojis[0];
+    document.getElementById('memoryText').innerHTML = `<b>Год назад</b> (${formatDateRu(mem.date)}): ${mem.entry.note ? escapeHtml(mem.entry.note.slice(0, 60)) + (mem.entry.note.length > 60 ? '...' : '') : MOODS[mem.entry.mood].label}`;
+    memCard.onclick = () => { state.ui.view = { year: mem.date.getFullYear(), month: mem.date.getMonth() }; save(); render(); };
+  } else memCard.style.display = 'none';
+}
+function setTodayMood(level) {
+  const ds = ymd(new Date()); const existing = getEntry(ds) || {};
+  const now = new Date();
+  E()[ds] = { ...existing, mood: level, emoji: existing.emoji || MOODS[level].emojis[0], tags: existing.tags || [], photos: existing.photos || [], gratitude: existing.gratitude || ['','',''], time: existing.time || `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}` };
+  addXP(10); updatePetOnEntry(); checkQuestsAndAward(); save(); render();
+  animalReact(level); beep(660 + level * 100, 60); vibrate(15); launchFireworks();
+}
+function renderCalendar() {
+  const entries = E(); const { year, month } = state.ui.view;
+  document.getElementById('monthLabel').textContent = `${MONTHS[month]} ${year}`;
+  const daysEl = document.getElementById('days'), weekEl = document.getElementById('weekView'), wdRow = document.getElementById('weekdaysRow');
+  if (state.ui.viewMode === 'week') {
+    daysEl.style.display = 'none'; wdRow.style.display = 'none'; weekEl.style.display = 'grid';
+    renderWeekView(); return;
+  }
+  daysEl.style.display = ''; wdRow.style.display = ''; weekEl.style.display = 'none';
+  daysEl.innerHTML = '';
+  const first = new Date(year, month, 1); let offset = (first.getDay() + 6) % 7;
+  const dim = new Date(year, month + 1, 0).getDate(); const today = new Date(); today.setHours(0,0,0,0); const todayDs = ymd(today);
+  for (let i = 0; i < offset; i++) { const div = document.createElement('div'); div.className = 'day empty'; daysEl.appendChild(div); }
+  for (let d = 1; d <= dim; d++) {
+    const date = new Date(year, month, d); const ds = ymd(date); const entry = entries[ds];
+    const div = document.createElement('div'); div.className = 'day';
+    if (date > today) { div.classList.add('future'); div.innerHTML = `<span>${d}</span>`; }
+    else if (entry) {
+      div.classList.add('has-mood', 'mood-' + entry.mood);
+      div.innerHTML = `<span class="emoji">${entry.emoji || MOODS[entry.mood].emojis[0]}</span>`;
+      if (entry.note) { const dot = document.createElement('span'); dot.className = 'note-dot'; div.appendChild(dot); }
+      if (entry.photos && entry.photos.length) { const pd = document.createElement('span'); pd.className = 'photo-dot'; pd.textContent = '📷'; div.appendChild(pd); }
+    } else {
+      div.innerHTML = `<span>${d}</span>`;
+      if (state.ui.streakFreezesUsed.includes(ds)) { const fd = document.createElement('span'); fd.className = 'freeze-dot'; fd.textContent = '🧊'; div.appendChild(fd); }
+    }
+    if (ds === todayDs) div.classList.add('today');
+    div.addEventListener('click', () => { if (date <= today) openDayModal(ds); });
+    daysEl.appendChild(div);
+  }
+}
+function renderWeekView() {
+  const el = document.getElementById('weekView'); el.innerHTML = '';
+  const { year, month } = state.ui.view;
+  const today = new Date(); today.setHours(0,0,0,0);
+  // начнём с понедельника недели, содержащей 1-е число
+  const first = new Date(year, month, 1);
+  let wsStart = weekStartOf(first);
+  // покажем 5-6 недель месяца
+  for (let w = 0; w < 6; w++) {
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(wsStart); d.setDate(wsStart.getDate() + w * 7 + i);
+      if (d.getMonth() !== month) continue;
+      const ds = ymd(d); const entry = E()[ds];
+      const cell = document.createElement('div');
+      cell.className = 'wv-day';
+      if (ds === ymd(today)) cell.classList.add('today');
+      if (entry) {
+        cell.classList.add('has-mood');
+        cell.style.setProperty('--mood-color', MOODS[entry.mood].color);
+        cell.style.setProperty('--mood-soft', MOODS[entry.mood].soft);
+      }
+      cell.innerHTML = `<div class="wd-name">${DOW_SHORT[i]}</div><div class="wd-num">${d.getDate()}</div><div class="wd-emoji">${entry ? (entry.emoji || MOODS[entry.mood].emojis[0]) : ''}</div>`;
+      if (d <= today) cell.addEventListener('click', () => openDayModal(ds));
+      el.appendChild(cell);
+    }
+  }
+}
+function renderTimeline() {
+  const el = document.getElementById('timelineList'); el.innerHTML = '';
+  const entries = E();
+  const search = (state.ui.tlSearch || '').toLowerCase();
+  const moodF = state.ui.tlMoodFilter;
+  const tagF = state.ui.tlTagFilter;
+  const filtered = Object.entries(entries).filter(([ds, e]) => {
+    if (moodF !== null && e.mood !== moodF) return false;
+    if (tagF && (!e.tags || !e.tags.includes(tagF))) return false;
+    if (search) {
+      const haystack = ((e.note || '') + ' ' + (e.tags || []).join(' ')).toLowerCase();
+      if (!haystack.includes(search)) return false;
+    }
+    return true;
+  }).sort((a, b) => b[0].localeCompare(a[0]));
+  if (!filtered.length) {
+    el.innerHTML = '<div class="card"><div class="card-hint">Записей не найдено. Попробуй изменить фильтры.</div></div>';
+    return;
+  }
+  filtered.forEach(([ds, e]) => {
+    const d = parseYmd(ds);
+    const item = document.createElement('div');
+    item.className = 'timeline-item';
+    const mood = MOODS[e.mood];
+    item.innerHTML = `<div class="timeline-head"><span class="timeline-emoji">${e.emoji || mood.emojis[0]}</span><span class="timeline-date">${d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}</span><span class="timeline-mood" style="background:${mood.soft}; color:${mood.color}">${mood.label}</span></div>${e.note ? `<div class="timeline-note">${escapeHtml(e.note)}</div>` : ''}${e.photos && e.photos.length ? `<div class="timeline-photos">${e.photos.map(p => `<img src="${p}">`).join('')}</div>` : ''}${e.tags && e.tags.length ? `<div class="timeline-tags">${e.tags.map(t => `<span class="tag-chip">${escapeHtml(t)}</span>`).join('')}</div>` : ''}`;
+    item.addEventListener('click', () => openDayModal(ds));
+    el.appendChild(item);
+  });
+}
+function renderTimelineFilters() {
+  const moodEl = document.getElementById('tlMoodFilters'); moodEl.innerHTML = '';
+  const moodChip = document.createElement('span');
+  moodChip.className = 'filter-chip' + (state.ui.tlMoodFilter === null ? ' active' : '');
+  moodChip.textContent = 'Все настроения';
+  moodChip.onclick = () => { state.ui.tlMoodFilter = null; save(); renderTimelineFilters(); renderTimeline(); };
+  moodEl.appendChild(moodChip);
+  MOODS.forEach(m => {
+    const chip = document.createElement('span');
+    chip.className = 'filter-chip' + (state.ui.tlMoodFilter === m.level ? ' active' : '');
+    chip.textContent = `${m.emojis[0]} ${m.label}`;
+    chip.onclick = () => { state.ui.tlMoodFilter = state.ui.tlMoodFilter === m.level ? null : m.level; save(); renderTimelineFilters(); renderTimeline(); };
+    moodEl.appendChild(chip);
+  });
+  const tagEl = document.getElementById('tlTagFilters'); tagEl.innerHTML = '';
+  const tagChip = document.createElement('span');
+  tagChip.className = 'filter-chip' + (!state.ui.tlTagFilter ? ' active' : '');
+  tagChip.textContent = 'Все теги';
+  tagChip.onclick = () => { state.ui.tlTagFilter = null; save(); renderTimelineFilters(); renderTimeline(); };
+  tagEl.appendChild(tagChip);
+  state.ui.tags.forEach(t => {
+    const chip = document.createElement('span');
+    chip.className = 'filter-chip' + (state.ui.tlTagFilter === t ? ' active' : '');
+    chip.textContent = '#' + t;
+    chip.onclick = () => { state.ui.tlTagFilter = state.ui.tlTagFilter === t ? null : t; save(); renderTimelineFilters(); renderTimeline(); };
+    tagEl.appendChild(chip);
+  });
+}
+function renderStats() {
+  const entries = E(); const { year, month } = state.ui.view;
+  const ms = computeMonthStats(year, month);
+  const allCount = Object.keys(entries).length; const streak = computeStreak();
+  const avgStr = ms.avg !== null ? (Math.round(ms.avg * 10) / 10).toFixed(1) + ' / 5' : '—';
+  document.getElementById('statsSummary').innerHTML = `
+    <div class="stat-card"><div class="label">Среднее</div><div class="value">${avgStr}</div><div class="sub">за месяц</div></div>
+    <div class="stat-card"><div class="label">Записей</div><div class="value">${ms.count}</div><div class="sub">в месяце</div></div>
+    <div class="stat-card"><div class="label">Серия</div><div class="value">🔥 ${streak}</div><div class="sub">дней подряд</div></div>
+    <div class="stat-card"><div class="label">Всего</div><div class="value">${allCount}</div><div class="sub">записей</div></div>`;
+  const lvl = Math.floor(state.ui.xp / 100) + 1;
+  document.getElementById('levelNum').textContent = `Ур. ${lvl}`;
+  document.getElementById('xpInfo').textContent = `${state.ui.xp % 100} / 100 XP`;
+  document.getElementById('levelFill').style.width = (state.ui.xp % 100) + '%';
+  document.getElementById('questsList').innerHTML = QUESTS.map(q => {
+    const res = q.check(); const done = state.ui.quests.completed.includes(q.id); const active = res.done || done;
+    return `<div class="quest-item ${active ? 'done' : ''}"><span class="qi-icon">${active ? '✅' : q.icon}</span><span class="qi-title">${q.title}</span><span class="qi-progress">${res.progress}</span></div>`;
+  }).join('');
+  const maxDist = Math.max(...ms.dist, 1);
+  document.getElementById('moodDist').innerHTML = MOODS.map(m => {
+    const c = ms.dist[m.level]; const pct = Math.round(c / maxDist * 100);
+    return `<div class="dist-row"><span class="dist-emoji">${m.emojis[0]}</span><div class="dist-bar-wrap">${c > 0 ? `<div class="dist-bar" style="width:${pct}%; background:${m.color}">${pct > 15 ? c : ''}</div>` : ''}</div><span class="dist-count">${c}</span></div>`;
+  }).join('');
+  const chartEl = document.getElementById('moodChart'); const today = new Date(); today.setHours(0,0,0,0); const days14 = [];
+  for (let i = 13; i >= 0; i--) { const d = new Date(today); d.setDate(d.getDate() - i); const e = entries[ymd(d)]; days14.push({ date: d, mood: e ? e.mood : null, label: d.getDate() }); }
+  chartEl.innerHTML = days14.map(d => {
+    if (d.mood === null) return `<div class="mc-col"><div class="mc-bar-wrap"></div><div class="mc-label">${d.label}</div></div>`;
+    const m = MOODS[d.mood]; const h = ((d.mood + 1) / 5) * 100;
+    return `<div class="mc-col"><div class="mc-bar-wrap"><div class="mc-bar" style="height:${h}%; background:${m.color}"></div></div><div class="mc-label">${d.label}</div></div>`;
+  }).join('');
+  // correlations
+  const corrEl = document.getElementById('corrBody');
+  const energyCorr = correlations('energy'); const stressCorr = correlations('stress'); const sleepCorr = correlations('sleep'); const anxietyCorr = correlations('anxiety');
+  function corrHtml(label, data, icon) {
+    if (!data.length) return '';
+    const avg = data.reduce((a, d) => a + d.avg, 0) / data.length;
+    return `<div style="margin-bottom:8px;"><div style="font-size:12px; font-weight:600; margin-bottom:4px;">${icon} ${label}</div>${data.map(d => {
+      const color = `var(--mood-${Math.round(d.avg)})`;
+      return `<div class="dist-row" style="padding:2px 0;"><span class="dist-emoji" style="font-size:12px; width:auto; min-width:50px;">${d.value}${label.includes('сон') ? 'ч' : ''}</span><div class="dist-bar-wrap" style="height:16px;"><div class="dist-bar" style="width:${d.avg / 5 * 100}%; background:${color}; font-size:10px;">${d.avg.toFixed(1)}</div></div><span class="dist-count" style="width:30px; font-size:10px;">(${d.count})</span></div>`;
+    }).join('')}</div>`;
+  }
+  let corr = '';
+  corr += corrHtml('Сон (ч)', sleepCorr, '😴');
+  corr += corrHtml('Энергия', energyCorr, '⚡');
+  corr += corrHtml('Стресс', stressCorr, '😰');
+  corr += corrHtml('Тревога', anxietyCorr, '😨');
+  corrEl.innerHTML = corr || '<div class="card-hint">Записывай энергию, стресс, сон и тревогу в окне дня — увидишь корреляции.</div>';
+  // comparison
+  let py = year, pm = month - 1; if (pm < 0) { pm = 11; py--; }
+  const prev = computeMonthStats(py, pm);
+  if (prev.avg === null || ms.avg === null) document.getElementById('comparisonBody').innerHTML = '<div class="card-hint">Нужны данные за два месяца</div>';
+  else {
+    const diff = ms.avg - prev.avg; const color = diff >= 0 ? 'var(--mood-3)' : 'var(--mood-0)';
+    document.getElementById('comparisonBody').innerHTML = `<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>Прошлый месяц</span><span>${prev.avg.toFixed(1)} / 5</span></div><div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>Этот месяц</span><span>${ms.avg.toFixed(1)} / 5</span></div><div style="display:flex; justify-content:space-between; color:${color}; font-weight:700;"><span>Разница</span><span>${diff >= 0 ? '+' : ''}${diff.toFixed(1)}</span></div>`;
+  }
+  // dow
+  const dow = dayOfWeekStats(); const maxDow = Math.max(...dow, 0.01);
+  document.getElementById('dowChart').innerHTML = dow.map((v, i) => { const h = Math.round(v / maxDow * 100); return `<div class="mc-col"><div class="mc-label" style="height:14px; font-size:9px;">${v > 0 ? v.toFixed(1) : ''}</div><div class="mc-bar-wrap"><div class="mc-bar" style="height:${h}%; background:${v > 0 ? `var(--mood-${Math.round(v)})` : 'var(--card-2)'}"></div></div><div class="mc-label">${DOW_SHORT[i]}</div></div>`; }).join('');
+  // time of day
+  const tod = timeOfDayStats(); const todArr = [tod.morning, tod.day, tod.evening, tod.night]; const labels = ['Утро', 'День', 'Вечер', 'Ночь']; const maxTod = Math.max(...todArr, 0.01);
+  document.getElementById('timeOfDayChart').innerHTML = todArr.map((v, i) => { const h = Math.round(v / maxTod * 100); return `<div class="mc-col"><div class="mc-label" style="height:14px; font-size:9px;">${v > 0 ? v.toFixed(1) : ''}</div><div class="mc-bar-wrap"><div class="mc-bar" style="height:${h}%; background:${v > 0 ? `var(--mood-${Math.round(v)})` : 'var(--card-2)'}"></div></div><div class="mc-label">${labels[i]}</div></div>`; }).join('');
+  // word cloud
+  const wp = state.ui.wordPeriod || 'all'; const wt = state.ui.wordTag || '';
+  document.getElementById('wordPeriodLabel').textContent = wp === 'month' ? '· этот месяц' : (wp === 'year' ? '· этот год' : '· за всё время');
+  const wfEl = document.getElementById('wordPeriodFilter'); wfEl.innerHTML = '';
+  ['all', 'year', 'month'].forEach(p => {
+    const chip = document.createElement('span');
+    chip.className = 'filter-chip' + (wp === p ? ' active' : '');
+    chip.textContent = p === 'all' ? 'Всё' : (p === 'year' ? 'Год' : 'Месяц');
+    chip.onclick = () => { state.ui.wordPeriod = p; save(); renderStats(); };
+    wfEl.appendChild(chip);
+  });
+  state.ui.tags.slice(0, 6).forEach(t => {
+    const chip = document.createElement('span');
+    chip.className = 'filter-chip' + (wt === t ? ' active' : '');
+    chip.textContent = '#' + t;
+    chip.onclick = () => { state.ui.wordTag = state.ui.wordTag === t ? '' : t; save(); renderStats(); };
+    wfEl.appendChild(chip);
+  });
+  const tw = topWords(wp, wt || null);
+  document.getElementById('topWords').innerHTML = tw.length ? tw.map(([w, c]) => `<span class="word-chip">${escapeHtml(w)}<span class="wc-count">${c}</span></span>`).join('') : '<span class="card-hint">Пока пусто</span>';
+  const te = topEmojis();
+  document.getElementById('topEmojis').innerHTML = te.length ? te.map(([emo, c]) => `<span class="word-chip">${emo}<span class="wc-count">${c}</span></span>`).join('') : '<span class="card-hint">Пока пусто</span>';
+  // sentiment
+  const sent = wordSentimentByMood();
+  const sentEl = document.getElementById('sentimentBody');
+  const activeMoods = sent.filter(s => s.count > 0);
+  if (!activeMoods.length) sentEl.innerHTML = '<div class="card-hint">Заметок пока нет</div>';
+  else sentEl.innerHTML = activeMoods.map(s => {
+    const m = MOODS[s.mood]; const color = s.avg >= 0 ? 'var(--mood-3)' : 'var(--mood-0)';
+    return `<div class="dist-row"><span class="dist-emoji">${m.emojis[0]}</span><div class="dist-bar-wrap" style="background:var(--card-2);"><div class="dist-bar" style="width:${Math.min(100, Math.abs(s.avg) * 20)}%; background:${color}; font-size:10px;">${s.avg >= 0 ? '+' : ''}${s.avg.toFixed(1)}</div></div><span class="dist-count">${s.count}</span></div>`;
+  }).join('') + '<div class="card-hint">Тональность считается по позитивным/негативным словам в заметках.</div>';
+  // heatmap
+  renderHeatmap();
+  // tags stats
+  const ts = tagStats();
+  const sorted = Object.entries(ts).filter(([t, s]) => s.count > 0).sort((a, b) => (b[1].sum / b[1].count) - (a[1].sum / a[1].count));
+  document.getElementById('tagsStats').innerHTML = sorted.length ? sorted.map(([t, s]) => {
+    const avg = s.sum / s.count; const color = `var(--mood-${Math.round(avg)})`;
+    return `<div class="dist-row"><span class="dist-emoji" style="font-size:14px;">🏷</span><div class="dist-bar-wrap"><div class="dist-bar" style="width:${avg / 5 * 100}%; background:${color}">${t}</div></div><span class="dist-count">${avg.toFixed(1)} (${s.count})</span></div>`;
+  }).join('') : '<div class="card-hint">Добавь теги к записям</div>';
+  // achievements
+  document.getElementById('achGrid').innerHTML = ACHIEVEMENTS.map(a => { const done = a.check(state); return `<div class="ach-item ${done ? 'done' : ''}"><span class="ach-icon">${done ? a.icon : '🔒'}</span><div><div class="ach-title">${a.title}</div></div></div>`; }).join('');
+}
+function renderHeatmap() {
+  const entries = E(); const today = new Date(); today.setHours(0,0,0,0);
+  const start = new Date(today); start.setDate(start.getDate() - 364);
+  while (start.getDay() !== 1) start.setDate(start.getDate() - 1);
+  const el = document.getElementById('heatmap'); el.innerHTML = '';
+  let cursor = new Date(start);
+  while (cursor <= today) {
+    const week = document.createElement('div'); week.className = 'hm-week';
+    for (let i = 0; i < 7; i++) {
+      const cell = document.createElement('div'); cell.className = 'hm-cell';
+      if (cursor <= today) {
+        const e = entries[ymd(cursor)];
+        if (e) { cell.classList.add('mood-' + e.mood); cell.title = `${formatDateRu(cursor)}: ${MOODS[e.mood].label}`; }
+        cell.addEventListener('click', () => { state.ui.view = { year: cursor.getFullYear(), month: cursor.getMonth() }; save(); render(); });
+      } else cell.classList.add('future');
+      week.appendChild(cell); cursor.setDate(cursor.getDate() + 1);
+    }
+    el.appendChild(week);
+  }
+}
+function renderTools() {
+  // CBT
+  const cbtList = document.getElementById('cbtList');
+  const cbt = CBT().slice().sort((a, b) => b.date.localeCompare(a.date));
+  if (!cbt.length) cbtList.innerHTML = '<div class="card-hint">Пока нет CBT-записей</div>';
+  else cbtList.innerHTML = cbt.map(c => `<div class="cbt-card" data-id="${c.id}" style="margin-bottom:6px; cursor:pointer;"><div class="cbt-head"><span>${new Date(c.date).toLocaleDateString('ru-RU')}</span><span>${MOODS[2].emojis[0]}</span></div><div class="cbt-field"><b>Ситуация:</b> ${escapeHtml(c.situation || '')}</div><div class="cbt-field"><b>Мысль:</b> ${escapeHtml(c.thought || '')}</div><div class="cbt-field"><b>${escapeHtml(c.emotion || '')} · ${c.intensity || 5}/10</b></div></div>`).join('');
+  cbtList.querySelectorAll('.cbt-card').forEach(card => { card.onclick = () => openCbtModal(card.dataset.id); });
+  // Gratitude
+  const gratList = document.getElementById('gratitudeList');
+  const entries = E(); const grads = Object.entries(entries).filter(([ds, e]) => e.gratitude && e.gratitude.some(g => g && g.trim())).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 10);
+  if (!grads.length) gratList.innerHTML = '<div class="card-hint">Открывай окно дня и заполняй «Благодарности» — они появятся здесь.</div>';
+  else gratList.innerHTML = grads.map(([ds, e]) => `<div style="margin-bottom:10px;"><div style="font-size:11px; color:var(--text-dim); margin-bottom:3px;">${formatDateRu(parseYmd(ds))}</div>${e.gratitude.filter(g => g && g.trim()).map(g => `<div style="font-size:12px;">🙏 ${escapeHtml(g)}</div>`).join('')}</div>`).join('');
+  // Capsules
+  const capList = document.getElementById('capsuleList'); const caps = CAPS();
+  if (!caps.length) capList.innerHTML = '<div class="card-hint">Пока нет капсул</div>';
+  else {
+    const today = ymd(new Date());
+    capList.innerHTML = caps.map(c => {
+      const locked = c.openDate > today;
+      return `<div class="capsule-card ${locked ? 'locked' : 'opened'}"><div style="font-size:11px; color:var(--text-dim); margin-bottom:4px;">${locked ? '🔒 Откроется ' + formatDateRu(parseYmd(c.openDate)) : '💌 Открыта'}</div>${locked ? '<div style="font-size:13px;">Письмо запечатано. Дождись нужного дня.</div>' : `<div style="font-size:13px; white-space:pre-wrap;">${escapeHtml(c.text)}</div>`}</div>`;
+    }).join('');
+  }
+}
+function renderThemeColors() {
+  const el = document.getElementById('themeColors'); el.innerHTML = '';
+  ACCENTS.forEach(c => {
+    const b = document.createElement('button'); b.className = 'theme-dot' + (c.name === state.ui.accent ? ' active' : ''); b.style.background = c.value;
+    b.addEventListener('click', () => { state.ui.accent = c.name; save(); applyAccent(); renderThemeColors(); });
+    el.appendChild(b);
+  });
+}
+function renderAnimalPicker() {
+  const el = document.getElementById('animalPicker'); el.innerHTML = '';
+  Object.keys(ANIMALS).forEach(key => {
+    const a = ANIMALS[key]; const b = document.createElement('button');
+    b.className = 'animal-btn' + (state.ui.animal === key ? ' active' : '');
+    b.innerHTML = `<span class="ae">${a.emoji}</span><span class="al">${a.name}</span>`;
+    b.addEventListener('click', () => selectAnimal(key));
+    el.appendChild(b);
+  });
+}
+function renderAccessoryPicker() {
+  const el = document.getElementById('accPicker'); el.innerHTML = '';
+  ACCESSORIES.forEach(acc => {
+    const b = document.createElement('button');
+    b.className = 'acc-btn' + (state.ui.accessories.includes(acc.id) ? ' active' : '');
+    b.innerHTML = `${acc.emoji}<span class="ac-l">${acc.label}</span>`;
+    b.addEventListener('click', () => {
+      if (state.ui.accessories.includes(acc.id)) state.ui.accessories = state.ui.accessories.filter(x => x !== acc.id);
+      else { if (state.ui.accessories.length >= 3) { alert('Максимум 3'); return; } state.ui.accessories.push(acc.id); }
+      save(); renderAccessories(); renderAccessoryPicker();
+    });
+    el.appendChild(b);
+  });
+}
+function renderFontSelect() {
+  const el = document.getElementById('setFont'); el.innerHTML = '';
+  Object.entries(FONTS).forEach(([key, f]) => { const o = document.createElement('option'); o.value = key; o.textContent = f.label; if (state.ui.font === key) o.selected = true; el.appendChild(o); });
+}
+function renderTagsEditor() {
+  const el = document.getElementById('tagsEditor'); el.innerHTML = '';
+  state.ui.tags.forEach(t => {
+    const chip = document.createElement('span'); chip.className = 'word-chip';
+    chip.innerHTML = `${escapeHtml(t)} <button style="background:none;border:none;color:inherit;cursor:pointer;font-size:14px;margin-left:4px;padding:0;">×</button>`;
+    chip.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); state.ui.tags = state.ui.tags.filter(x => x !== t); save(); renderTagsEditor(); });
+    el.appendChild(chip);
+  });
+}
+function renderContactsEditor() {
+  const el = document.getElementById('contactsEditor'); el.innerHTML = '';
+  state.ui.contacts.forEach((c, i) => {
+    const row = document.createElement('div'); row.style.cssText = 'display:flex; gap:6px; margin-bottom:6px; align-items:center;';
+    row.innerHTML = `<input type="text" value="${escapeHtml(c.name)}" placeholder="Имя" data-i="${i}" data-field="name" style="flex:1; padding:6px; font-size:12px;"><input type="tel" value="${escapeHtml(c.phone || '')}" placeholder="Телефон" data-i="${i}" data-field="phone" style="flex:1; padding:6px; font-size:12px;"><button style="background:none;border:none;color:var(--mood-0);cursor:pointer;font-size:16px;padding:4px;" data-i="${i}">×</button>`;
+    row.querySelectorAll('input').forEach(inp => { inp.addEventListener('input', e => { state.ui.contacts[i][inp.dataset.field] = e.target.value; save(); }); });
+    row.querySelector('button').addEventListener('click', () => { state.ui.contacts.splice(i, 1); save(); renderContactsEditor(); });
+    el.appendChild(row);
+  });
+  if (!state.ui.contacts.length) el.innerHTML = '<div class="card-hint">Нет контактов. Добавь близких или врача.</div>';
+}
+function renderFreezeInfo() {
+  document.getElementById('freezeInfo').innerHTML = `<div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;"><span style="font-size:24px;">🧊</span><div style="flex:1;"><div style="font-size:14px; font-weight:700;">${state.ui.streakFreezes} заморозок осталось</div><div style="font-size:11px; color:var(--text-dim);">Использовано: ${state.ui.streakFreezesUsed.length}</div></div></div><div class="card-hint">Заморозка спасает серию. Применяется на пропущенный день.</div>`;
+}
+function renderBackupInfo() {
+  const el = document.getElementById('backupInfo');
+  try { const raw = localStorage.getItem(KEY + '-backup'); if (!raw) { el.textContent = 'Бэкап ещё не создан'; return; } const b = JSON.parse(raw); el.textContent = `Последний бэкап: ${b.date}`; } catch { el.textContent = 'Бэкап ещё не создан'; }
+}
+function renderSettings() {
+  document.getElementById('setSound').checked = !!state.ui.sound;
+  document.getElementById('setVibration').checked = !!state.ui.vibration;
+  document.getElementById('setReminder').checked = !!state.ui.reminder.enabled;
+  document.getElementById('setReminderTime').value = state.ui.reminder.time;
+  document.getElementById('setPin').value = state.ui.pin || '';
+  document.getElementById('setLargeFont').checked = !!state.ui.largeFont;
+  document.getElementById('setAutoTheme').checked = !!state.ui.autoTheme;
+  document.getElementById('setSeasonal').checked = !!state.ui.seasonal;
+  document.getElementById('setTts').checked = !!state.ui.tts;
+  document.getElementById('setAutoBackup').checked = !!state.ui.autoBackup;
+  renderThemeColors(); renderAnimalPicker(); renderAccessoryPicker(); renderFontSelect(); renderTagsEditor(); renderContactsEditor(); renderFreezeInfo(); renderBackupInfo();
+}
+function render() {
+  renderTodayCard(); renderCalendar(); renderStats(); renderTools();
+  if (document.getElementById('panel-settings').classList.contains('active')) renderSettings();
+}
+</script><script>
+let editingDate = null, editingMood = null, editingEmoji = null, editingPhotos = [], editingTags = [], editingWeather = null, editingGratitude = ['', '', ''];
+function openDayModal(ds) {
+  editingDate = ds; const entry = getEntry(ds);
+  editingMood = entry ? entry.mood : null;
+  editingEmoji = entry ? (entry.emoji || null) : null;
+  editingPhotos = entry && entry.photos ? [...entry.photos] : [];
+  editingTags = entry && entry.tags ? [...entry.tags] : [];
+  editingWeather = entry ? (entry.weather || null) : null;
+  editingGratitude = entry && entry.gratitude ? [...entry.gratitude] : ['', '', ''];
+  while (editingGratitude.length < 3) editingGratitude.push('');
+  const d = parseYmd(ds);
+  document.getElementById('dmTitle').textContent = formatDateRu(d);
+  document.getElementById('dmHint').textContent = entry ? 'Можно изменить запись' : 'Выбери настроение';
+  renderDayModalMoods(); renderDayModalEmojis(); renderDayModalWeather(); renderDayModalTags(); renderDayModalPhotos();
+  document.getElementById('dmNote').value = entry ? (entry.note || '') : '';
+  document.getElementById('dmEnergy').value = entry ? (entry.energy || 3) : 3;
+  document.getElementById('dmEnergyVal').textContent = entry ? (entry.energy || 3) : 3;
+  document.getElementById('dmStress').value = entry ? (entry.stress || 3) : 3;
+  document.getElementById('dmStressVal').textContent = entry ? (entry.stress || 3) : 3;
+  document.getElementById('dmAnxiety').value = entry ? (entry.anxiety || 3) : 3;
+  document.getElementById('dmAnxietyVal').textContent = entry ? (entry.anxiety || 3) : 3;
+  document.getElementById('dmSleep').value = entry && entry.sleep ? entry.sleep : '';
+  document.getElementById('dmGrat1').value = editingGratitude[0] || '';
+  document.getElementById('dmGrat2').value = editingGratitude[1] || '';
+  document.getElementById('dmGrat3').value = editingGratitude[2] || '';
+  document.getElementById('dmDelete').style.display = entry ? 'block' : 'none';
+  document.getElementById('dayModal').classList.add('open');
+}
+function renderDayModalMoods() {
+  const el = document.getElementById('dmMoods'); el.innerHTML = '';
+  MOODS.forEach(m => {
+    const b = document.createElement('button'); b.className = editingMood === m.level ? 'active' : '';
+    b.style.setProperty('--mood-color', m.color); b.style.setProperty('--mood-soft', m.soft);
+    const emoji = (editingMood === m.level && editingEmoji) || m.emojis[0];
+    b.innerHTML = `<span class="me">${emoji}</span><span class="ml">${m.label}</span>`;
+    b.addEventListener('click', () => { editingMood = m.level; editingEmoji = m.emojis[0]; renderDayModalMoods(); renderDayModalEmojis(); });
+    el.appendChild(b);
+  });
+}
+function renderDayModalEmojis() {
+  const row = document.getElementById('dmEmojiRow');
+  if (editingMood === null) { row.style.display = 'none'; return; }
+  row.style.display = 'flex'; const el = document.getElementById('dmEmojis'); el.innerHTML = '';
+  MOODS[editingMood].emojis.forEach(em => { const b = document.createElement('button'); b.className = editingEmoji === em ? 'active' : ''; b.textContent = em; b.addEventListener('click', () => { editingEmoji = em; renderDayModalEmojis(); }); el.appendChild(b); });
+}
+function renderDayModalWeather() {
+  const el = document.getElementById('dmWeather'); el.innerHTML = '';
+  WEATHER.forEach(w => { const b = document.createElement('button'); b.className = 'weather-btn' + (editingWeather === w.id ? ' active' : ''); b.textContent = w.emoji; b.title = w.label; b.addEventListener('click', () => { editingWeather = editingWeather === w.id ? null : w.id; renderDayModalWeather(); }); el.appendChild(b); });
+}
+function renderDayModalTags() {
+  const el = document.getElementById('dmTags'); el.innerHTML = '';
+  state.ui.tags.forEach(t => { const b = document.createElement('button'); b.className = 'tag-chip' + (editingTags.includes(t) ? '' : ' inactive'); b.style.cursor = 'pointer'; b.textContent = t; b.addEventListener('click', () => { if (editingTags.includes(t)) editingTags = editingTags.filter(x => x !== t); else editingTags.push(t); renderDayModalTags(); }); el.appendChild(b); });
+  if (!state.ui.tags.length) el.innerHTML = '<span class="card-hint">Добавь теги в настройках</span>';
+}
+function renderDayModalPhotos() {
+  const el = document.getElementById('dmPhotos'); el.innerHTML = '';
+  editingPhotos.forEach((p, i) => {
+    const div = document.createElement('div'); div.className = 'photo-item';
+    div.innerHTML = `<img src="${p}"><button class="photo-remove" data-i="${i}">×</button>`;
+    div.querySelector('.photo-remove').addEventListener('click', () => { editingPhotos.splice(i, 1); renderDayModalPhotos(); });
+    el.appendChild(div);
+  });
+}
+function handlePhotoUpload(file) {
+  if (!file) return; if (file.size > 10 * 1024 * 1024) { alert('Файл больше 10 МБ'); return; }
+  const reader = new FileReader();
+  reader.onload = ev => { const img = new Image(); img.onload = () => { const canvas = document.createElement('canvas'); const maxW = 640; let w = img.width, h = img.height; if (w > maxW) { h = h * maxW / w; w = maxW; } canvas.width = w; canvas.height = h; canvas.getContext('2d').drawImage(img, 0, 0, w, h); editingPhotos.push(canvas.toDataURL('image/jpeg', 0.7)); renderDayModalPhotos(); }; img.src = ev.target.result; };
+  reader.readAsDataURL(file);
+}
+function saveDayModal() {
+  if (editingMood === null) { alert('Выбери настроение'); return; }
+  const note = document.getElementById('dmNote').value.trim();
+  const energy = parseInt(document.getElementById('dmEnergy').value) || 3;
+  const stress = parseInt(document.getElementById('dmStress').value) || 3;
+  const anxiety = parseInt(document.getElementById('dmAnxiety').value) || 3;
+  const sleep = parseFloat(document.getElementById('dmSleep').value) || 0;
+  const gratitude = [document.getElementById('dmGrat1').value.trim(), document.getElementById('dmGrat2').value.trim(), document.getElementById('dmGrat3').value.trim()];
+  const existing = getEntry(editingDate) || {};
+  const now = new Date();
+  E()[editingDate] = { ...existing, mood: editingMood, emoji: editingEmoji || MOODS[editingMood].emojis[0], note, photos: editingPhotos, tags: editingTags, weather: editingWeather, energy, stress, anxiety, sleep, gratitude, time: existing.time || `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}` };
+  if (!existing.mood) addXP(10);
+  if (note.length > 5) addXP(5);
+  if (editingPhotos.length > 0 && !(existing.photos && existing.photos.length)) addXP(15);
+  if (editingTags.length > 0) addXP(3);
+  if (gratitude.some(g => g.trim())) addXP(5);
+  updatePetOnEntry(); checkQuestsAndAward(); save();
+  document.getElementById('dayModal').classList.remove('open');
+  render(); beep(660, 50); vibrate(10); animalReact(editingMood); launchFireworks();
+}
+function deleteDayModal() {
+  if (!editingDate) return; if (!confirm('Удалить запись?')) return;
+  delete E()[editingDate]; save(); document.getElementById('dayModal').classList.remove('open'); render(); animalSay('🗑 Удалено');
+}
+// === CBT ===
+let editingCbtId = null;
+function openCbtModal(id) {
+  editingCbtId = id || null;
+  const c = id ? CBT().find(x => x.id === id) : null;
+  document.getElementById('cbtSituation').value = c ? c.situation : '';
+  document.getElementById('cbtThought').value = c ? c.thought : '';
+  document.getElementById('cbtEmotion').value = c ? c.emotion : '';
+  document.getElementById('cbtIntensity').value = c ? c.intensity : 5;
+  document.getElementById('cbtIntensityVal').textContent = c ? c.intensity : 5;
+  document.getElementById('cbtAlternative').value = c ? c.alternative : '';
+  document.getElementById('cbtDelete').style.display = id ? 'block' : 'none';
+  document.getElementById('cbtModal').classList.add('open');
+}
+function saveCbt() {
+  const data = { situation: document.getElementById('cbtSituation').value.trim(), thought: document.getElementById('cbtThought').value.trim(), emotion: document.getElementById('cbtEmotion').value.trim(), intensity: parseInt(document.getElementById('cbtIntensity').value) || 5, alternative: document.getElementById('cbtAlternative').value.trim() };
+  if (!data.situation && !data.thought) { alert('Заполни хотя бы ситуацию или мысль'); return; }
+  if (editingCbtId) { const c = CBT().find(x => x.id === editingCbtId); Object.assign(c, data); }
+  else { CBT().push({ id: uid(), date: new Date().toISOString(), ...data }); addXP(20); }
+  save(); document.getElementById('cbtModal').classList.remove('open'); renderTools(); animalSay('🧠 Записано'); launchFireworks();
+}
+function deleteCbt() {
+  if (!editingCbtId) return; if (!confirm('Удалить?')) return;
+  getProfile().cbt = CBT().filter(x => x.id !== editingCbtId); save();
+  document.getElementById('cbtModal').classList.remove('open'); renderTools();
+}
+// === CAPSULE ===
+let editingCapMonths = 12;
+function openCapsuleModal() {
+  document.getElementById('capText').value = ''; editingCapMonths = 12;
+  document.querySelectorAll('#capMonths button').forEach(b => b.classList.toggle('active', b.dataset.m === '12'));
+  document.getElementById('capsuleModal').classList.add('open');
+}
+function saveCapsule() {
+  const text = document.getElementById('capText').value.trim();
+  if (!text) { alert('Напиши письмо'); return; }
+  const now = new Date(); const openDate = new Date(now); openDate.setMonth(openDate.getMonth() + editingCapMonths);
+  CAPS().push({ id: uid(), created: now.toISOString(), openDate: ymd(openDate), text });
+  addXP(15); save(); document.getElementById('capsuleModal').classList.remove('open'); renderTools(); animalSay('💌 Запечатано'); beep(660, 80);
+}
+// === CRISIS ===
+function openCrisis() {
+  const el = document.getElementById('crisisContacts'); el.innerHTML = '';
+  state.ui.contacts.forEach(c => {
+    if (!c.name && !c.phone) return;
+    const div = document.createElement('div'); div.style.cssText = 'padding:6px 10px; border-radius:8px; background:var(--card-2); margin-bottom:4px; font-size:13px;';
+    div.innerHTML = `<b>${escapeHtml(c.name || '')}</b>${c.phone ? ` — <a href="tel:${escapeHtml(c.phone)}" style="color:var(--accent);">${escapeHtml(c.phone)}</a>` : ''}`;
+    el.appendChild(div);
+  });
+  if (!el.innerHTML) el.innerHTML = '<div class="card-hint">Добавь контакты в настройках</div>';
+  document.getElementById('crisisModal').classList.add('open');
+}
+// === FIREWORKS ===
+function launchFireworks() {
+  const canvas = document.getElementById('fireworks'); const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight; canvas.style.display = 'block';
+  const particles = []; const colors = ['#a78bfa','#ec4899','#f97316','#10b981','#38bdf8','#fbbf24'];
+  function burst(cx, cy) { for (let i = 0; i < 40; i++) { const angle = Math.random() * Math.PI * 2; const speed = 2 + Math.random() * 5; particles.push({ x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 1, color: colors[Math.floor(Math.random() * colors.length)], size: 2 + Math.random() * 3 }); } }
+  burst(canvas.width * 0.3, canvas.height * 0.4);
+  setTimeout(() => burst(canvas.width * 0.7, canvas.height * 0.35), 200);
+  setTimeout(() => burst(canvas.width * 0.5, canvas.height * 0.25), 400);
+  let frames = 0;
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.vx *= 0.98; p.vy *= 0.98; p.life -= 0.015; if (p.life > 0) { ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); } });
+    frames++;
+    if (frames < 120 && particles.some(p => p.life > 0)) requestAnimationFrame(animate);
+    else { canvas.style.display = 'none'; ctx.clearRect(0, 0, canvas.width, canvas.height); }
+  }
+  animate();
+}
+// === EXPORT / IMPORT / BACKUP ===
+function downloadFile(content, filename, mime) { const blob = new Blob([content], { type: mime }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+function escapeCsv(v) { const s = String(v); if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"'; return s; }
+function exportCsv() {
+  const lines = ['Дата;Настроение;Эмодзи;Теги;Погода;Энергия;Стресс;Тревога;Сон;Заметка;Благодарности'];
+  const entries = E();
+  Object.keys(entries).sort().forEach(ds => { const e = entries[ds]; lines.push([ds, MOODS[e.mood].label, e.emoji || '', (e.tags || []).join(','), e.weather || '', e.energy || '', e.stress || '', e.anxiety || '', e.sleep || '', e.note || '', (e.gratitude || []).join(' | ')].map(escapeCsv).join(';')); });
+  downloadFile('\uFEFF' + lines.join('\n'), `mood-diary-${ymd(new Date())}.csv`, 'text/csv;charset=utf-8'); animalSay('📊 CSV готов');
+}
+function exportMarkdown() {
+  let md = `# Дневник настроения\n\n`;
+  const entries = E(); const sorted = Object.keys(entries).sort().reverse();
+  sorted.forEach(ds => {
+    const e = entries[ds]; const d = parseYmd(ds);
+    md += `## ${formatDateRu(d)} ${e.emoji || ''} ${MOODS[e.mood].label}\n\n`;
+    if (e.tags && e.tags.length) md += `**Теги:** ${e.tags.map(t => '#' + t).join(' ')}\n\n`;
+    if (e.note) md += `${e.note}\n\n`;
+    if (e.gratitude && e.gratitude.some(g => g && g.trim())) md += `**Благодарности:**\n${e.gratitude.filter(g => g && g.trim()).map(g => '- ' + g).join('\n')}\n\n`;
+    md += `---\n\n`;
+  });
+  downloadFile(md, `mood-diary-${ymd(new Date())}.md`, 'text/markdown;charset=utf-8'); animalSay('📝 Markdown готов');
+}
+function makeBackup() {
+  try {
+    const data = { date: formatDateRu(new Date()), state };
+    localStorage.setItem(KEY + '-backup', JSON.stringify(data));
+    state.ui.lastBackup = ymd(new Date()); save();
+    renderBackupInfo(); animalSay('💾 Бэкап сохранён');
+  } catch { alert('Не удалось сохранить бэкап'); }
+}
+function autoBackupCheck() {
+  if (!state.ui.autoBackup) return;
+  const last = state.ui.lastBackup;
+  if (!last) { makeBackup(); return; }
+  const diff = Math.round((new Date() - parseYmd(last)) / 86400000);
+  if (diff >= 7) makeBackup();
+}
+// === PROFILES ===
+function openProfileModal() {
+  const list = document.getElementById('profileList'); list.innerHTML = '';
+  state.profiles.forEach(p => {
+    const row = document.createElement('div'); row.className = 'profile-row' + (p.id === state.activeProfileId ? ' active' : '');
+    row.innerHTML = `<span class="pr-name">${escapeHtml(p.name)}</span><button class="pr-btn" data-act="rename">✏️</button>${state.profiles.length > 1 ? '<button class="pr-btn" data-act="delete">🗑</button>' : ''}`;
+    row.addEventListener('click', e => {
+      if (e.target.dataset.act === 'rename') { const nn = prompt('Новое имя:', p.name); if (nn && nn.trim()) { p.name = nn.trim(); save(); openProfileModal(); } return; }
+      if (e.target.dataset.act === 'delete') { if (!confirm('Удалить профиль?')) return; state.profiles = state.profiles.filter(x => x.id !== p.id); if (state.activeProfileId === p.id) state.activeProfileId = state.profiles[0].id; save(); openProfileModal(); renderSettings(); render(); return; }
+      if (p.id !== state.activeProfileId) { state.activeProfileId = p.id; save(); document.getElementById('profileModal').classList.remove('open'); renderSettings(); render(); }
+    });
+    list.appendChild(row);
+  });
+  document.getElementById('profileModal').classList.add('open');
+}
+// === EVENTS ===
+function bindEvents() {
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    const modes = ['dark', 'light', 'auto']; const i = modes.indexOf(state.ui.theme);
+    state.ui.theme = modes[(i + 1) % 3]; save(); applyTheme();
+  });
+  document.getElementById('profileBtn').addEventListener('click', openProfileModal);
+  document.getElementById('crisisBtn').addEventListener('click', openCrisis);
+  document.getElementById('crisisBtn2').addEventListener('click', openCrisis);
+  document.getElementById('crisisClose').addEventListener('click', () => document.getElementById('crisisModal').classList.remove('open'));
+  document.getElementById('prevMonth').addEventListener('click', () => { let { year, month } = state.ui.view; month--; if (month < 0) { month = 11; year--; } state.ui.view = { year, month }; save(); render(); });
+  document.getElementById('nextMonth').addEventListener('click', () => { let { year, month } = state.ui.view; month++; if (month > 11) { month = 0; year++; } state.ui.view = { year, month }; save(); render(); });
+  document.getElementById('monthLabel').addEventListener('click', () => { const now = new Date(); state.ui.view = { year: now.getFullYear(), month: now.getMonth() }; save(); render(); });
+  document.querySelectorAll('.view-toggle button').forEach(b => {
+    b.addEventListener('click', () => { state.ui.viewMode = b.dataset.view; document.querySelectorAll('.view-toggle button').forEach(x => x.classList.toggle('active', x === b)); save(); renderCalendar(); });
+  });
+  // swipe
+  let tStartX = null, tStartY = null; const calEl = document.getElementById('calendarEl');
+  calEl.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; tStartX = e.touches[0].clientX; tStartY = e.touches[0].clientY; }, { passive: true });
+  calEl.addEventListener('touchend', e => {
+    if (tStartX === null) return;
+    const dx = e.changedTouches[0].clientX - tStartX, dy = e.changedTouches[0].clientY - tStartY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      let { year, month } = state.ui.view; month += dx > 0 ? -1 : 1;
+      if (month < 0) { month = 11; year--; } if (month > 11) { month = 0; year++; }
+      state.ui.view = { year, month }; save(); render();
+    }
+    tStartX = null;
+  }, { passive: true });
+  // tabs
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+      t.classList.add('active'); document.getElementById('panel-' + t.dataset.tab).classList.add('active');
+      if (t.dataset.tab === 'settings') renderSettings();
+      if (t.dataset.tab === 'stats') renderStats();
+      if (t.dataset.tab === 'timeline') { renderTimelineFilters(); renderTimeline(); }
+      if (t.dataset.tab === 'tools') renderTools();
+    });
+  });
+  // day modal
+  document.getElementById('dmCancel').addEventListener('click', () => document.getElementById('dayModal').classList.remove('open'));
+  document.getElementById('dmSave').addEventListener('click', saveDayModal);
+  document.getElementById('dmDelete').addEventListener('click', deleteDayModal);
+  document.getElementById('dmPhotoInput').addEventListener('change', e => { Array.from(e.target.files).forEach(f => handlePhotoUpload(f)); e.target.value = ''; });
+  document.getElementById('dmEnergy').addEventListener('input', e => { document.getElementById('dmEnergyVal').textContent = e.target.value; });
+  document.getElementById('dmStress').addEventListener('input', e => { document.getElementById('dmStressVal').textContent = e.target.value; });
+  document.getElementById('dmAnxiety').addEventListener('input', e => { document.getElementById('dmAnxietyVal').textContent = e.target.value; });
+  document.getElementById('dmVoiceBtn').addEventListener('click', e => { startVoice(text => { const ta = document.getElementById('dmNote'); ta.value = (ta.value ? ta.value + ' ' : '') + text; ta.focus(); }, e.target); });
+  document.getElementById('dmPromptBtn').addEventListener('click', () => {
+    const ta = document.getElementById('dmNote'); const p = PROMPT_SETS.random[Math.floor(Math.random() * PROMPT_SETS.random.length)];
+    ta.value = (ta.value ? ta.value + '\n' : '') + p + '\n'; ta.focus();
+  });
+  document.querySelectorAll('[data-prompt]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const set = PROMPT_SETS[chip.dataset.prompt] || PROMPT_SETS.random;
+      const ta = document.getElementById('dmNote'); const p = set[Math.floor(Math.random() * set.length)];
+      ta.value = (ta.value ? ta.value + '\n' : '') + p + '\n'; ta.focus();
+    });
+  });
+  // timeline
+  document.getElementById('tlSearch').addEventListener('input', e => { state.ui.tlSearch = e.target.value; renderTimeline(); });
+  document.getElementById('tlClear').addEventListener('click', () => { document.getElementById('tlSearch').value = ''; state.ui.tlSearch = ''; renderTimeline(); });
+  // CBT / Capsule
+  document.getElementById('addCbtBtn').addEventListener('click', () => openCbtModal(null));
+  document.getElementById('cbtCancel').addEventListener('click', () => document.getElementById('cbtModal').classList.remove('open'));
+  document.getElementById('cbtSave').addEventListener('click', saveCbt);
+  document.getElementById('cbtDelete').addEventListener('click', deleteCbt);
+  document.getElementById('cbtIntensity').addEventListener('input', e => { document.getElementById('cbtIntensityVal').textContent = e.target.value; });
+  document.getElementById('addCapsuleBtn').addEventListener('click', openCapsuleModal);
+  document.getElementById('capCancel').addEventListener('click', () => document.getElementById('capsuleModal').classList.remove('open'));
+  document.getElementById('capSave').addEventListener('click', saveCapsule);
+  document.querySelectorAll('#capMonths button').forEach(b => { b.addEventListener('click', () => { editingCapMonths = parseInt(b.dataset.m); document.querySelectorAll('#capMonths button').forEach(x => x.classList.toggle('active', x === b)); }); });
+  // settings
+  document.getElementById('setSound').addEventListener('change', e => { state.ui.sound = e.target.checked; save(); });
+  document.getElementById('setVibration').addEventListener('change', e => { state.ui.vibration = e.target.checked; save(); });
+  document.getElementById('setFont').addEventListener('change', e => { state.ui.font = e.target.value; save(); applyFont(); });
+  document.getElementById('setLargeFont').addEventListener('change', e => { state.ui.largeFont = e.target.checked; save(); applyLargeFont(); });
+  document.getElementById('setAutoTheme').addEventListener('change', e => { state.ui.autoTheme = e.target.checked; save(); applyTheme(); });
+  document.getElementById('setSeasonal').addEventListener('change', e => { state.ui.seasonal = e.target.checked; save(); applySeason(); });
+  document.getElementById('setTts').addEventListener('change', e => { state.ui.tts = e.target.checked; save(); if (e.target.checked) speak('Привет'); });
+  document.getElementById('setReminder').addEventListener('change', e => { state.ui.reminder.enabled = e.target.checked; save(); });
+  document.getElementById('setReminderTime').addEventListener('change', e => { state.ui.reminder.time = e.target.value; save(); });
+  document.getElementById('setPin').addEventListener('input', e => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = v; state.ui.pin = v; save(); });
+  document.getElementById('addTagBtn').addEventListener('click', () => { const input = document.getElementById('newTagInput'); const v = input.value.trim().toLowerCase(); if (!v) return; if (state.ui.tags.includes(v)) { input.value = ''; return; } state.ui.tags.push(v); input.value = ''; save(); renderTagsEditor(); });
+  document.getElementById('newTagInput').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('addTagBtn').click(); });
+  document.getElementById('addContactBtn').addEventListener('click', () => { state.ui.contacts.push({ name: '', phone: '' }); save(); renderContactsEditor(); });
+  document.getElementById('setAutoBackup').addEventListener('change', e => { state.ui.autoBackup = e.target.checked; save(); });
+  // export/import
+  document.getElementById('btnExportJson').addEventListener('click', () => { document.getElementById('exportText').value = JSON.stringify(state, null, 2); document.getElementById('exportModal').classList.add('open'); });
+  document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+  document.getElementById('btnExportMd').addEventListener('click', exportMarkdown);
+  document.getElementById('btnImportJson').addEventListener('click', () => { document.getElementById('importText').value = ''; document.getElementById('importModal').classList.add('open'); });
+  document.getElementById('btnPrint').addEventListener('click', () => window.print());
+  document.getElementById('btnBackup').addEventListener('click', makeBackup);
+  document.getElementById('btnRestore').addEventListener('click', () => { try { const raw = localStorage.getItem(KEY + '-backup'); if (!raw) { alert('Бэкап не найден'); return; } const b = JSON.parse(raw); if (!confirm(`Восстановить из бэкапа от ${b.date}?`)) return; state = sanitize(b.state); save(); applyTheme(); applyAccent(); applyFont(); applyLargeFont(); renderSettings(); render(); animalIdle(); } catch { alert('Не удалось восстановить'); } });
+  document.getElementById('exportCancel').addEventListener('click', () => document.getElementById('exportModal').classList.remove('open'));
+  document.getElementById('exportCopy').addEventListener('click', async () => { const ta = document.getElementById('exportText'); ta.select(); try { await navigator.clipboard.writeText(ta.value); document.getElementById('exportCopy').textContent = '✓'; setTimeout(() => document.getElementById('exportCopy').textContent = 'Скопировать', 1500); } catch { document.execCommand('copy'); } });
+  document.getElementById('exportDownload').addEventListener('click', () => downloadFile(document.getElementById('exportText').value, `mood-diary-${ymd(new Date())}.json`, 'application/json'));
+  document.getElementById('importCancel').addEventListener('click', () => document.getElementById('importModal').classList.remove('open'));
+  document.getElementById('importLoad').addEventListener('click', () => { const text = document.getElementById('importText').value.trim(); if (!text) return; try { state = sanitize(JSON.parse(text)); save(); applyTheme(); applyAccent(); applyFont(); applyLargeFont(); document.getElementById('importModal').classList.remove('open'); renderSettings(); render(); animalIdle(); animalSay('📥 Импорт ок!'); } catch { alert('Не удалось разобрать JSON'); } });
+  document.getElementById('profileCancel').addEventListener('click', () => document.getElementById('profileModal').classList.remove('open'));
+  document.getElementById('addProfileBtn').addEventListener('click', () => { const np = defaultProfile('Профиль ' + (state.profiles.length + 1)); state.profiles.push(np); state.activeProfileId = np.id; save(); document.getElementById('profileModal').classList.remove('open'); renderSettings(); render(); });
+  document.querySelectorAll('.modal-bg').forEach(m => { m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }); });
+  // pet actions
+  document.getElementById('petBtn').addEventListener('click', () => { state.ui.petMood = Math.min(100, state.ui.petMood + 15); save(); render(); setAnimalExpression('love'); animalSay('❤️'); setTimeout(() => setAnimalExpression('neutral'), 1500); });
+  document.getElementById('playBtn').addEventListener('click', () => { state.ui.petMood = Math.min(100, state.ui.petMood + 10); state.ui.petSatiety = Math.max(0, state.ui.petSatiety - 5); save(); render(); setAnimalExpression('excited'); animalSay('🎾'); setTimeout(() => setAnimalExpression('neutral'), 1500); });
+  document.getElementById('feedBtn').addEventListener('click', () => { state.ui.petSatiety = Math.min(100, state.ui.petSatiety + 40); save(); render(); animalSay('🍖 Спасибо!'); beep(660, 60); });
+  document.getElementById('sleepBtn').addEventListener('click', () => { setAnimalExpression('sleepy'); animalSay('😴'); setTimeout(() => setAnimalExpression('neutral'), 2500); });
+  document.getElementById('cat').addEventListener('click', () => {
+    const idleExprs = ['happy', 'love', 'sleepy', 'surprised', 'thinking', 'excited', 'veryHappy', 'confused', 'angry'];
+    const expr = idleExprs[Math.floor(Math.random() * idleExprs.length)];
+    setAnimalExpression(expr);
+    const acts = ANIMAL_ACTIONS[state.ui.animal] || ANIMAL_ACTIONS.cat;
+    animalSay(Math.random() < 0.5 ? acts[Math.floor(Math.random() * acts.length)] + '!' : IDLE_PHRASES[Math.floor(Math.random() * IDLE_PHRASES.length)]);
+    beep(880, 50); vibrate(8);
+    setTimeout(() => { if (currentExpression === expr) setAnimalExpression('neutral'); }, 2500);
+  });
+  // swipe for calendar
+  window.addEventListener('resize', () => { const c = document.getElementById('fireworks'); if (c) { c.width = window.innerWidth; c.height = window.innerHeight; } });
+}
+function checkReminder() {
+  if (!state.ui.reminder.enabled) return;
+  const now = new Date(); const [hh, mm] = state.ui.reminder.time.split(':').map(Number);
+  const nowMin = now.getHours() * 60 + now.getMinutes(); const targetMin = hh * 60 + mm;
+  if (nowMin >= targetMin && !getEntry(ymd(now))) setTimeout(() => { animalSay('⏰ Пора записать настроение!'); beep(660, 100); }, 1500);
+}
+function updateWeatherBg() {
+  const today = new Date(); today.setHours(0,0,0,0); const e = getEntry(ymd(today));
+  document.body.classList.remove('weather-bg-sun', 'weather-bg-rain', 'weather-bg-snow');
+  if (!e || !e.weather) return;
+  if (e.weather === 'sun') document.body.classList.add('weather-bg-sun');
+  else if (e.weather === 'rain') document.body.classList.add('weather-bg-rain');
+  else if (e.weather === 'snow') document.body.classList.add('weather-bg-snow');
+}
+function init() {
+  state = load(); applyTheme(); applyAccent(); applyFont(); applyLargeFont(); applySeason();
+  checkQuestsAndAward(); updatePetDaily(); resetMonthlyFreezes(); autoBackupCheck();
+  updateWeatherBg();
+  const lockModal = document.getElementById('lockModal'); const unlocked = !state.ui.pin || sessionStorage.getItem('unlocked') === '1';
+  function startApp() { bindEvents(); renderSettings(); render(); renderAnimalSVG(); animalIdle(); startAnimalBehavior(); checkReminder(); checkRarePhrases(); }
+  if (unlocked) startApp();
+  else { lockModal.classList.add('open'); document.getElementById('lockSubmit').addEventListener('click', () => { const v = document.getElementById('lockInput').value; if (v === state.ui.pin) { sessionStorage.setItem('unlocked', '1'); lockModal.classList.remove('open'); startApp(); } else { document.getElementById('lockInput').value = ''; document.getElementById('lockInput').placeholder = 'Неверный PIN'; } }); }
+}
+init();
+</script>
+</body>
+</html>
